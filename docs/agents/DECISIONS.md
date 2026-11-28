@@ -15,9 +15,11 @@
 - D-007 · Waitlist fără cont și asocierea prin e-mail
 - D-009 · Fereastra și idempotența reminderelor
 - D-010 · Blocarea slotului și confirmarea programării prin e-mail
-- D-011 · Fidelizare și marcarea vizitelor după rol
 - D-012 · Acces exclusiv și drepturi distincte pentru personal
 - D-013 · Recepție Admin, Waitlist și export iCalendar
+
+### [Automatic completion](decisions/automatic-completion.md)
+- D-015 · Finalizarea automată și corectarea neprezentărilor
 
 ### [Sprint 5](decisions/sprint-5.md)
 - D-014 · Conversie Waitlist, Rapoarte și Gestiunea Serviciilor
@@ -116,17 +118,6 @@
   La expirare, slotul redevine disponibil public, sub rezerva ofertelor Waitlist deja active conform D-004. Serverul marchează programarea și etapele `CANCELLED`, cu motivul `CONFIRMATION_EXPIRED`. Expirarea nu lansează o ofertă Waitlist și nu adaugă marcări de anulare târzie. Un link expirat îi spune clientei că termenul de 1 oră a expirat și îi cere să facă o programare nouă. Sumarul și pagina de gestiune afișează starea și permit retrimiterea cât timp confirmarea este posibilă.
 - **Why:** Protejează intervalul de rezervări concurente, îl eliberează după termen și comunică starea programării.
 - **Evidence:** Utilizatorul a confirmat planul de extindere a D-010 și regula Waitlist la expirare.
-- **Source:** user · confidence high
-
----
-
-## D-011 · Fidelizare și marcarea vizitelor după rol
-- **Status:** approved
-- **Date:** 2026-11-27
-- **Confirmed:** 2026-11-27
-- **Rule:** Serverul calculează Fidelizarea pe baza vizitelor COMPLETED din întregul studio. Alocă reducerea de 10% la fiecare a cincea vizită, primei programări eligibile în ordine cronologică, persistă prețul și recalculează la anularea unei programări anterioare. Contul clientei afișează progresul și reducerile. Ioana poate marca vizitele oricărei specialiste. Ana poate marca exclusiv vizitele proprii. Trecerea la COMPLETED sau NO_SHOW este permisă din CONFIRMED după ora de sfârșit. NO_SHOW nu adaugă marcări de anulare și nu declanșează Waitlist. Deblocarea clientelor cu resetarea marcărilor rămâne operație Admin.
-- **Why:** Permite operarea agendei proprii și administrarea salonului, păstrând calculul comun al Fidelizării.
-- **Evidence:** Q-012 și cererea de ajustare a drepturilor înainte de buildul Sprintului 4.
 - **Source:** user · confidence high
 
 ---

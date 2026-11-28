@@ -26,6 +26,7 @@ All server-side services and backends run inside Docker containers.
 4. Cancellation and rescheduling update appointment stages and reserve a priority offer in the same transaction. NestJS Schedule rotates expired offers under the specialist lock and publishes availability changes after commit. Reception converts an active offer and saves the confirmed appointment in the same transaction that marks the offer claimed. PostgreSQL records a dispatch claim before SMTP so overlapping instances cannot send a duplicate.
 5. Staff access uses a dedicated PostgreSQL session and verifies the fixed identity and its scope on each request. The reception controller applies the Admin guard, while the employee controller derives the specialist from the session. The calendar export uses the same date bounds and specialist scope as the calendar.
 6. The Services and Reports APIs use the same Admin guard. Catalog changes that affect scheduling use the specialist lock shared with reservations. Reports aggregate persisted appointment amounts and outcomes for a civil date range in Europe/Bucharest. The browser uses the same filtered data for the report, CSV and printable PDF.
+7. A periodic job and staff calendar and report reads use the same synchronization to complete ended confirmed appointments. Each transition updates the appointment, stages and loyalty under the specialist lock. Authorized staff can correct an automatic completion to NO_SHOW on the local end date.
 
 ## State and storage
 | What | Where | Owner | Notes |

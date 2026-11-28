@@ -13,6 +13,7 @@
 - PATTERN-005 · Verifică același termen la citirea și reutilizarea unui slot · candidate
 - PATTERN-006 · Verifică aceeași sesiune pentru documentul intern și API · candidate
 - PATTERN-007 · Blochează schimbările de catalog împreună cu rezervările · candidate
+- PATTERN-008 · Refolosește sincronizarea jobului înainte de citiri · candidate
 
 ---
 
@@ -84,3 +85,13 @@
 - **Example:** [StaffServicesController](../../server/src/modules/staff-access/staff-services.controller.ts)
 - **Why:** O rezervare și o modificare a duratei nu pot trece simultan verificările pe configurații diferite.
 - **Source:** Implementarea D-014 · confidence high
+
+---
+
+## PATTERN-008 · Refolosește sincronizarea jobului înainte de citiri
+- **Status:** candidate
+- **Use when:** O tranziție programată trebuie să fie vizibilă și între două execuții ale jobului.
+- **How:** Apelează aceeași tranziție din job și înainte de citirea care depinde de ea. Reverifică eligibilitatea după blocare și salvează starea și efectele asociate într-o singură tranzacție.
+- **Example:** [AppointmentsService](../../server/src/modules/appointments/appointments.service.ts)
+- **Why:** Citirile și joburile concurente produc un singur rezultat persistat.
+- **Source:** Implementarea D-015 · confidence high

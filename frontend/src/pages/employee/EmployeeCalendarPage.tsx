@@ -39,6 +39,15 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
     return () => abort.abort();
   }, [reception, query, revision, specialistId]);
 
+  useEffect(() => {
+    const next = calendar?.appointments.reduce((end, row) => row.status === 'CONFIRMED'
+      ? Math.min(end, Date.parse(row.endTime)) : end, Infinity);
+    if (next === undefined || !Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => setRevision(value => value + 1),
+      Math.max(1_000, Math.min(next - Date.now(), 2_147_483_647)));
+    return () => window.clearTimeout(timer);
+  }, [calendar]);
+
   function selectDate(value: string) {
     if (!value || value === date) return;
     setCalendar(null);
@@ -63,7 +72,7 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
     setRevision(value => value + 1);
   }
 
-  async function action(appointment: Appointment, command: 'complete' | 'no-show' | 'cancel') {
+  async function action(appointment: Appointment, command: 'no-show' | 'cancel') {
     setPending(true);
     setDialogError('');
     try {
@@ -77,10 +86,10 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
   }
 
   const dayStep = view === 'week' ? 7 : 1;
-  const selected = dialog && 'appointment' in dialog ? dialog.appointment : null;
-  const confirmed = selected?.status === 'CONFIRMED';
-  const active = confirmed || selected?.status === 'PENDING_CONFIRMATION';
-  const mayMark = confirmed && Date.parse(selected.endTime) <= Date.now();
+  const snapshot = dialog && 'appointment' in dialog ? dialog.appointment : null;
+  const selected = calendar?.appointments.find(appointment => appointment.id === snapshot?.id) ?? snapshot;
+  const mayManage = reception && selected?.status === 'CONFIRMED' && Date.parse(selected.endTime) > Date.now();
+  const mayMark = selected?.canMarkNoShow && studioDate(new Date(selected.endTime)) === studioDate();
   const splitStageLabel = (stage: Appointment['stages'][number]) =>
     `${studioTime(stage.startTime)}–${studioTime(stage.endTime)} ${stage.isBusy ? 'Ocupat' : 'Liber'}`;
 
@@ -180,15 +189,10 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
         <dt>Stare</dt><dd>{visitLabels[selected.status]}</dd>
       </dl>
       {dialogError && <p role="alert" className="staff-error">{dialogError}</p>}
-      {confirmed && !mayMark && <p>Marcarea este disponibilă după ora de sfârșit.</p>}
       <div className="staff-controls">
-        {confirmed && <>
-          <button className="primary-button" disabled={pending || !mayMark}
-            onClick={() => void action(selected, 'complete')}>Marchează finalizată</button>
-          <button className="secondary-button" disabled={pending || !mayMark}
-            onClick={() => void action(selected, 'no-show')}>Neprezentare</button>
-        </>}
-        {reception && active && <>
+        {mayMark && <button className="secondary-button" disabled={pending}
+          onClick={() => void action(selected, 'no-show')}>Neprezentare</button>}
+        {mayManage && <>
           <button className="secondary-button" disabled={pending} onClick={() => open({ type: 'move', appointment: selected })}>Reprogramează</button>
           <button className="secondary-button" disabled={pending} onClick={() => cancelConfirm
             ? void action(selected, 'cancel') : setCancelConfirm(true)}>

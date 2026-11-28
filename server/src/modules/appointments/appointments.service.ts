@@ -110,6 +110,40 @@ export class AppointmentsService {
     return result;
   }
 
+  @Cron('*/15 * * * * *', { name: 'appointment-auto-completion' })
+  async completeEndedAppointments() {
+    await this.synchronizeCompletions();
+  }
+
+  async synchronizeCompletions(now = Date.now()) {
+    const cutoff = new Date(now);
+    const eligible = { status: 'CONFIRMED', endTime: { lte: cutoff } } satisfies Prisma.AppointmentWhereInput;
+    const due = await this.prisma.appointment.findMany({
+      where: eligible, select: { id: true, specialistId: true }, orderBy: [{ endTime: 'asc' }, { id: 'asc' }],
+    });
+    for (const { id, specialistId } of due) {
+      const completed = await this.transaction(async tx => {
+        await lockSpecialist(tx, specialistId);
+        let booking = await tx.appointment.findUnique({ where: { id, ...eligible } });
+        if (!booking) return;
+        if (!booking.clientId && booking.guestEmail) {
+          await lockEmail(tx, booking.guestEmail);
+          booking = await tx.appointment.findUniqueOrThrow({ where: { id } });
+        }
+        if (booking.clientId) await lockClient(tx, booking.clientId);
+        await this.markAutomaticallyCompleted(tx, id, cutoff);
+        if (booking.clientId) await allocateLoyalty(tx, booking.clientId);
+        return booking;
+      });
+      if (completed) this.availability.invalidate(specialistId, completed.startTime);
+    }
+  }
+
+  async markAutomaticallyCompleted(tx: Prisma.TransactionClient, id: string, at: Date) {
+    await tx.appointment.update({ where: { id }, data: { status: 'COMPLETED', autoCompletedAt: at } });
+    await tx.appointmentStage.updateMany({ where: { appointmentId: id }, data: { status: 'COMPLETED' } });
+  }
+
   @Cron('*/15 * * * * *', { name: 'booking-confirmation-expiry' })
   async expirePendingConfirmations() {
     const now = Date.now();

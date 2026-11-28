@@ -173,6 +173,7 @@ model Appointment {
   reminderClaimedAt  DateTime?         @map("reminder_claimed_at") @db.Timestamptz()
   lateCancellation   Boolean           @default(false) @map("late_cancellation")
   status             AppointmentStatus @default(PENDING_CONFIRMATION)
+  autoCompletedAt    DateTime?         @map("auto_completed_at") @db.Timestamptz()
   cancellationReason String?           @map("cancellation_reason")
   cancellationToken  String            @unique @default(uuid()) @map("cancellation_token") @db.Uuid
   confirmationToken  String?           @unique @map("confirmation_token") @db.Uuid
@@ -188,6 +189,7 @@ model Appointment {
   @@index([specialistId, startTime, endTime])
   @@index([clientId, status, startTime])
   @@index([status, reminderSentAt, startTime])
+  @@index([status, endTime])
   @@map("appointments")
 }
 

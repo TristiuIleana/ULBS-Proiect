@@ -6,6 +6,7 @@ export type StaffSpecialist = { id: string; firstName: string; specialistCategor
 export type VisitStatus = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW';
 export type Appointment = {
   id: string; specialistId: string; serviceId: string; startTime: string; endTime: string; status: VisitStatus;
+  canMarkNoShow: boolean;
   contact: { [K in keyof Contact]: string | null }; notes: string | null;
   service: { name: string }; specialist: { firstName: string };
   stages: Array<{ isBusy: boolean; startTime: string; endTime: string }>;

@@ -7,6 +7,7 @@ import { strictBody } from '../client-access/client-access.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { StaffAdminGuard } from './staff-access.controller';
 import { staffIdentities } from './staff-identities';
+import { AppointmentsService } from '../appointments/appointments.service';
 
 const periods = ['week', 'month', 'quarter'] as const;
 type Period = typeof periods[number];
@@ -41,7 +42,7 @@ function reportRange(period: Period) {
 @Controller('api/staff/reports')
 @UseGuards(StaffAdminGuard)
 export class StaffReportsController {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly appointments: AppointmentsService) {}
 
   @Get()
   async report(@Query(strictBody) { period, specialistId }: ReportQuery) {
@@ -53,6 +54,7 @@ export class StaffReportsController {
     const scope = specialists.filter(person => !specialistId || person.id === specialistId);
     if (specialistId && !scope.length) throw new NotFoundException('Specialista nu a fost găsită.');
     const categories = [...new Set(scope.flatMap(person => person.specialistCategory ? [person.specialistCategory] : []))];
+    await this.appointments.synchronizeCompletions();
     const [appointments, services] = await Promise.all([
       this.db.appointment.findMany({
         where: { specialistId: { in: scope.map(person => person.id) }, startTime: { gte: start, lt: end },

@@ -8,6 +8,7 @@ import { WaitlistService } from '../waitlist/waitlist.service';
 import { AppointmentsService, lockSpecialist, savedStageTemplates, summaryRelations } from './appointments.service';
 import { bookingResendToken, BookingConfirmationService } from './booking-confirmation.service';
 import { confirmationExpiredMessage, confirmationExpiredReason, pendingConfirmationExpired } from './confirmation-deadline';
+import { canMarkNoShow } from './appointment-attendance';
 
 const dayMs = 24 * 60 * 60_000;
 type Access = { token: string } | { id: string; clientId?: string; specialistId?: string };
@@ -156,7 +157,12 @@ export class AppointmentManagementService {
 
       const targetStatus = action === 'complete' ? 'COMPLETED' : action === 'no-show' ? 'NO_SHOW' : 'CANCELLED';
       if (action !== 'reschedule' && booking.status === targetStatus) return { offerId: undefined };
-      if (!activeAppointmentStatuses.includes(booking.status) || (attendance && booking.status !== 'CONFIRMED')) {
+      const confirmed = booking.status === 'CONFIRMED';
+      const hasEnded = booking.endTime.getTime() <= now;
+      const mayManage = activeAppointmentStatuses.includes(booking.status) && !(confirmed && hasEnded);
+      const mayChange = action === 'no-show' ? canMarkNoShow(booking, now)
+        : action === 'complete' ? confirmed && hasEnded : mayManage;
+      if (!mayChange) {
         throw new ConflictException('Starea programării nu permite această acțiune.');
       }
       const { canManage, date } = await this.canManage(tx, booking, now);
@@ -182,9 +188,12 @@ export class AppointmentManagementService {
           },
         });
       } else if (attendance) {
-        if (booking.endTime.getTime() > now) throw new ConflictException('Vizita este încă în desfășurare sau viitoare.');
-        await tx.appointment.update({ where: { id: booking.id }, data: { status: targetStatus } });
-        await tx.appointmentStage.updateMany({ where: { appointmentId: booking.id }, data: { status: targetStatus } });
+        if (action === 'complete') {
+          await this.appointments.markAutomaticallyCompleted(tx, booking.id, new Date(now));
+        } else {
+          await tx.appointment.update({ where: { id: booking.id }, data: { status: 'NO_SHOW' } });
+          await tx.appointmentStage.updateMany({ where: { appointmentId: booking.id }, data: { status: 'NO_SHOW' } });
+        }
       } else {
         const lateCancellation = booking.startTime.getTime() - Date.now() < dayMs;
         await tx.appointment.update({ where: { id: booking.id }, data: { status: targetStatus, lateCancellation } });

@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request = require('supertest');
 import { AppModule } from '../src/app.module';
+import { AppointmentsService } from '../src/modules/appointments/appointments.service';
 import { hashPassword } from '../src/modules/client-access/password';
 import { PrismaService } from '../src/modules/prisma/prisma.service';
 
@@ -155,7 +156,8 @@ integration('Sprint 4 staff and reception', () => {
       await admin.get('/api/staff/reports').query({ specialistId: ana.id }).expect(200)
         .expect(({ body }) => expect(body.kpis).toMatchObject({ completed: 1, noShows: 1, netBani: 7500 }));
       clock.mockReturnValue(now + 1);
-      await app.get(SchedulerRegistry).getCronJob('appointment-auto-completion').fireOnTick();
+      expect(app.get(SchedulerRegistry).getCronJob('appointment-auto-completion')).toBeDefined();
+      await app.get(AppointmentsService).completeEndedAppointments();
       expect(await db.appointment.findUnique({ where: { id: future }, select: { status: true } }))
         .toEqual({ status: 'COMPLETED' });
     } finally {
