@@ -13,7 +13,7 @@ test('protects a direct request for an internal document', async ({ request }) =
   expect(response.headers().location).toBe('/staff/login');
 });
 
-test('closes confirmed visits from Reception and Agenda and counts both outcomes in Reports', async ({ browser, baseURL }) => {
+test('shows automatic completion in Reception, Agenda and Reports and corrects a same-day no-show', async ({ browser, baseURL }) => {
   const databaseUrl = process.env.BOOKING_E2E_DATABASE_URL;
   test.skip(!ioanaPassword || !anaPassword || !databaseUrl, 'Requires the seed accounts and isolated PostgreSQL.');
   test.setTimeout(60_000);
@@ -49,9 +49,9 @@ test('closes confirmed visits from Reception and Agenda and counts both outcomes
     const employeePage = await employee.newPage();
     const assignments = [
       { page: adminPage, email: 'ioana@admin.com', password: ioanaPassword!, route: '/staff/receptie',
-        screen: 'DS-adm-calendar', index: 0, action: 'Marchează finalizată', status: 'Finalizată' },
+        screen: 'DS-adm-calendar', index: 0 },
       { page: employeePage, email: 'ana@admin.com', password: anaPassword!, route: '/staff/agenda',
-        screen: 'DS-emp-calendar', index: 1, action: 'Neprezentare', status: 'Neprezentare' },
+        screen: 'DS-emp-calendar', index: 1 },
     ];
     for (const { page, email, password, route } of assignments) {
       await page.goto('/staff/login');
@@ -66,21 +66,24 @@ test('closes confirmed visits from Reception and Agenda and counts both outcomes
       return (await response.json()).kpis as { completed: number; noShows: number };
     }
     const before = await counts();
+    expect(psql(`SELECT count(*) FROM appointments WHERE id IN ('${ids[0]}', '${ids[1]}') AND status = 'COMPLETED';`)).toBe('2');
     const future = employeePage.getByRole('button').filter({ hasText: names[2] });
     await employeePage.getByLabel('Data calendarului').fill(dateFor(names[2]));
     await future.click();
     const futureDialog = employeePage.getByRole('dialog');
-    await expect(futureDialog.getByRole('button', { name: 'Marchează finalizată' })).toBeDisabled();
-    await expect(futureDialog.getByRole('button', { name: 'Neprezentare' })).toBeDisabled();
+    await expect(futureDialog.getByRole('button', { name: 'Marchează finalizată' })).toHaveCount(0);
+    await expect(futureDialog.getByRole('button', { name: 'Neprezentare' })).toHaveCount(0);
     await futureDialog.getByRole('button', { name: 'Închide' }).click();
 
-    for (const { page, screen, index, action, status } of assignments) {
+    for (const { page, screen, index } of assignments) {
       await page.getByLabel('Data calendarului').fill(dateFor(names[index]));
       const visit = page.getByRole('button').filter({ hasText: names[index] });
+      await expect(visit.getByText('Finalizată', { exact: true })).toBeVisible();
       await visit.click();
       const dialog = page.getByRole('dialog', { name: 'Detalii programare' });
-      await expect(dialog.getByRole('button', { name: 'Marchează finalizată' })).toBeEnabled();
+      await expect(dialog.getByRole('button', { name: 'Marchează finalizată' })).toHaveCount(0);
       await expect(dialog.getByRole('button', { name: 'Neprezentare' })).toBeEnabled();
+      await expect(dialog.getByRole('button', { name: /Reprogramează|Anulează programarea/ })).toHaveCount(0);
       const attendanceScreens = process.env.ATTENDANCE_SCREENSHOT_DIR;
       if (attendanceScreens) {
         for (const [theme, width] of [['light', 1440], ['light', 390], ['dark', 1440], ['dark', 390]] as const) {
@@ -93,11 +96,13 @@ test('closes confirmed visits from Reception and Agenda and counts both outcomes
           await page.screenshot({ path: join(attendanceScreens, `${screen}.${theme}${width === 390 ? '.mobile' : ''}.png`) });
         }
       }
-      await dialog.getByRole('button', { name: action, exact: true }).click();
-      await expect(visit.getByText(status, { exact: true })).toBeVisible();
+      if (index === 1) {
+        await dialog.getByRole('button', { name: 'Neprezentare', exact: true }).click();
+        await expect(visit.getByText('Neprezentare', { exact: true })).toBeVisible();
+      }
     }
     const after = await counts();
-    expect(after.completed).toBe(before.completed + 1);
+    expect(after.completed).toBe(before.completed - 1);
     expect(after.noShows).toBe(before.noShows + 1);
     const commonAction = `/api/staff/appointments/${ids[0]}/complete`;
     const adminReplay = await adminPage.request.post(commonAction, { headers: { Origin: baseURL! } });
