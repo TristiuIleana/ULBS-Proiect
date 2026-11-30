@@ -17,6 +17,7 @@
 - D-010 · Blocarea slotului și confirmarea programării prin e-mail
 - D-012 · Acces exclusiv și drepturi distincte pentru personal
 - D-013 · Recepție Admin, Waitlist și export iCalendar
+- D-016 · Zile demonstrative pentru Waitlist
 
 ### [Automatic completion](decisions/automatic-completion.md)
 - D-015 · Finalizarea automată și corectarea neprezentărilor
@@ -140,4 +141,15 @@
 - **Rule:** Ioana creează la recepție programări direct CONFIRMED cu nume și telefon, gestionează anulările și mutările în Zi Full și sub 24 h și poate crea sau muta pentru clientele blocate online fără resetare. Waitlist la recepție permite consultarea și expedierea unei oferte active nestrimise cu prioritatea D-004. Descărcarea .ics include programările CONFIRMED din ziua sau săptămâna afișată. Ioana poate exporta una sau ambele agende. Ana poate exporta exclusiv propria agendă. Fluxurile publice respectă D-006, D-007, D-009 și D-010.
 - **Why:** Permite gestionarea programărilor la ghișeu și telefon și importul calendarului cu aceleași limite de acces ca în aplicație.
 - **Evidence:** Q-010, Q-011 și Q-012, cu rolurile precizate în ajustarea Sprintului 4.
+- **Source:** user · confidence high
+
+---
+
+## D-016 · Zile demonstrative pentru Waitlist
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** Seed-ul local poate crea 2–3 zile lucrătoare viitoare comune Ioanei și Anei, în ora studioului, cu excepții de orar 09:00–17:00. Zilele sunt ocupate cu programări demonstrative `CONFIRMED` și etape din catalog. Rerularea păstrează zilele demonstrative încă pline și alege zile eligibile pentru a înlocui zilele folosite. Programările, excepțiile de orar și cererile Waitlist existente se păstrează. Orarul săptămânal urmează D-004.
+- **Why:** Permite demonstrarea înscrierii, a anulării și a confirmării din Recepție pe date relative la ziua curentă.
+- **Evidence:** Utilizatorul a aprobat planul și excepția D-016 pentru intervalul 09:00–17:00.
 - **Source:** user · confidence high

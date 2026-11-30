@@ -15,6 +15,7 @@
 - PATTERN-007 · Blochează schimbările de catalog împreună cu rezervările · candidate
 - PATTERN-008 · Refolosește sincronizarea jobului înainte de citiri · candidate
 - PATTERN-009 · Citește împreună listele legate de aceeași tranzacție · candidate
+- PATTERN-010 · Păstrează istoricul la rerularea datelor demonstrative · candidate
 
 ---
 
@@ -106,3 +107,13 @@
 - **Example:** [StaffCalendarService.queue](../../server/src/modules/appointments/staff-calendar.service.ts)
 - **Why:** Cererea și anularea afișate provin din aceeași stare a bazei de date, inclusiv dacă o anulare are loc în timpul citirii.
 - **Source:** Fluxul Waitlist din Recepție · confidence high
+
+---
+
+## PATTERN-010 · Păstrează istoricul la rerularea datelor demonstrative
+- **Status:** candidate
+- **Use when:** Seed-ul local are nevoie de date demonstrative viitoare într-o bază deja folosită.
+- **How:** Marchează înregistrările demonstrative. Refolosește seturile de date încă valide și creează seturi noi pe date eligibile. Verifică rezultatul cu aceeași logică de disponibilitate ca aplicația.
+- **Example:** [Seed-ul Waitlist](../../server/prisma/waitlist-demo.ts)
+- **Why:** Rerularea produce o demonstrație utilizabilă și păstrează istoricul creat prin aplicație.
+- **Source:** Implementarea D-016 · confidence high

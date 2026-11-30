@@ -1,9 +1,11 @@
-import { PrismaClient, ServiceCategory } from '@prisma/client';
+import { ServiceCategory } from '@prisma/client';
 import { lockEmail } from '../src/modules/client-access/client-records';
 import { hashPassword, passwordMatches } from '../src/modules/client-access/password';
+import { PrismaService } from '../src/modules/prisma/prisma.service';
 import { staffIdentities } from '../src/modules/staff-access/staff-identities';
+import { seedWaitlistDemo } from './waitlist-demo';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaService();
 
 export async function seed() {
   console.log('Seeding Beauty Studio database...');
@@ -268,6 +270,14 @@ export async function seed() {
   });
 
   console.log('Seeded complete service catalog with split stages.');
+
+  if (!process.argv.includes('--catalog-only')) {
+    const dates = await seedWaitlistDemo(prisma, [
+      { id: ioana.id, category: ServiceCategory.BROWS },
+      { id: ana.id, category: ServiceCategory.MAKEUP },
+    ]);
+    console.log(`Waitlist demo days (Europe/Bucharest, 09:00–17:00): ${dates.join(', ')}.`);
+  }
 }
 
 if (require.main === module) {

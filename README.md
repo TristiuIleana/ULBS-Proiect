@@ -131,6 +131,10 @@ docker compose exec -T server npx prisma migrate deploy
 docker compose run --rm --env-from-file .env.staff server npm run prisma:seed
 ```
 
+Seed-ul pregătește 2–3 zile lucrătoare viitoare pentru demonstrația Waitlist. Datele sunt afișate în terminal, în ora studioului. În pagina publică, alege serviciul și una dintre aceste date complet ocupate. În Recepție, anulează o programare demonstrativă compatibilă, deschide Waitlist și confirmă oferta activă.
+
+Rerulează seed-ul pentru a pregăti date raportate la ziua curentă. Pe o bază de test unde ai nevoie de sloturi libere pentru scenariile existente, rulează `npm run prisma:seed -- --catalog-only` în container.
+
 Deschide `http://localhost:17173/staff/login`. Folosește `ioana@admin.com` cu `IOANA_SEED_PASSWORD` pentru Recepție și `ana@admin.com` cu `ANA_SEED_PASSWORD` pentru agenda proprie. Schimbarea parolei urmată de rerularea seed-ului revocă sesiunile vechi ale contului.
 
 Autentificarea personalului folosește `POST /api/staff/login` și un cookie separat de sesiunea clientei. Pentru frontend pe altă adresă, setează `PUBLIC_WEB_ORIGIN` la originea sa, cu HTTPS în afara dezvoltării locale. Serverul folosește această origine și pentru linkurile preluate din Mailpit.
