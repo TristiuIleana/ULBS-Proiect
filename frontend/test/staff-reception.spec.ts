@@ -17,6 +17,29 @@ for (const { email, password, route, screen } of [
   { email: 'ioana@admin.com', password: ioanaPassword, route: '/staff/receptie', screen: 'DS-adm-calendar' },
   { email: 'ana@admin.com', password: anaPassword, route: '/staff/agenda', screen: 'DS-emp-calendar' },
 ]) {
+  test(`copies a private calendar subscription URL on ${route}`, async ({ browser, baseURL }) => {
+    test.skip(!password, 'Requires a local staff seed account.');
+    const context = await browser.newContext({
+      baseURL, permissions: ['clipboard-read', 'clipboard-write'], viewport: { width: 1280, height: 900 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto('/staff/login');
+      await page.getByLabel('E-mail').fill(email);
+      await page.getByLabel('Parolă').fill(password!);
+      await page.getByRole('button', { name: 'Autentifică-te' }).click();
+      await expect(page).toHaveURL(new RegExp(route + '$'));
+      await page.getByRole('button', { name: 'Abonare iCal' }).click();
+      const url = page.getByRole('textbox', { name: 'URL de abonare iCal' });
+      await expect(url).not.toHaveValue('Se încarcă URL-ul…');
+      await page.getByRole('button', { name: 'Copiază URL abonare' }).click();
+      await expect(page.getByRole('status').getByText('URL copiat')).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBeTruthy();
+    } finally {
+      await context.close();
+    }
+  });
+
   test(`shows the selected date and only enables returning to today on ${route}`, async ({ browser, baseURL }) => {
     test.skip(!password, 'Requires a local staff seed account.');
     const context = await browser.newContext({
