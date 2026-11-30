@@ -67,11 +67,13 @@ integration('staff iCalendar subscriptions', () => {
     const recentVisit = await db.appointment.create({ data: {
       specialistId: ana.id, serviceId, startTime: new Date(recentEnd.getTime() - 75 * 60_000), endTime: recentEnd,
       status: 'COMPLETED', autoCompletedAt: new Date(), totalPriceRon: 150,
+      guestFirstName: 'Recent', guestLastName: 'Client', guestPhone: '0700000001', guestEmail: `${randomUUID()}@example.test`,
     } });
     appointmentIds.push(recentVisit.id);
     const cancelled = await db.appointment.create({ data: {
       specialistId: ana.id, serviceId, startTime: new Date(Date.now() + 86_400_000),
       endTime: new Date(Date.now() + 86_400_000 + 75 * 60_000), status: 'CANCELLED', totalPriceRon: 150,
+      guestFirstName: 'Cancelled', guestLastName: 'Client', guestPhone: '0700000002', guestEmail: `${randomUUID()}@example.test`,
     } });
     appointmentIds.push(cancelled.id);
     const employee = await login('ana@admin.com');
