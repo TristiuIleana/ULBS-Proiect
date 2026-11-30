@@ -15,8 +15,9 @@ integration('staff iCalendar subscriptions', () => {
   let db: PrismaService;
   let ioana: { id: string; passwordHash: string | null };
   let ana: typeof ioana;
-  let appointmentId: string;
+  const appointmentIds: string[] = [];
   let serviceId: string;
+  let serviceName: string;
   const password = randomUUID();
   const api = () => request(app.getHttpServer());
   const login = async (email: string) => {
@@ -36,13 +37,15 @@ integration('staff iCalendar subscriptions', () => {
     ana = { id: specialist.id, passwordHash: specialist.passwordHash };
     const passwordHash = await hashPassword(password);
     await db.user.updateMany({ where: { id: { in: [ioana.id, ana.id] } }, data: { passwordHash } });
-    serviceId = (await db.service.findFirstOrThrow({ where: { category: 'MAKEUP' } })).id;
+    const service = await db.service.findFirstOrThrow({ where: { category: 'MAKEUP' } });
+    serviceId = service.id;
+    serviceName = service.name;
   });
 
   afterAll(async () => {
     try {
       if (db) {
-        if (appointmentId) await db.appointment.deleteMany({ where: { id: appointmentId } });
+        await db.appointment.deleteMany({ where: { id: { in: appointmentIds } } });
         for (const user of [ioana, ana].filter(Boolean)) {
           await db.user.update({ where: { id: user.id }, data: { passwordHash: user.passwordHash } });
         }
@@ -59,7 +62,18 @@ integration('staff iCalendar subscriptions', () => {
       specialistId: ana.id, serviceId, startTime, endTime, status: 'CONFIRMED', totalPriceRon: 150,
       guestFirstName: 'Private', guestLastName: 'Client', guestPhone: '0700000000', guestEmail: 'private@example.test',
     } });
-    appointmentId = visit.id;
+    appointmentIds.push(visit.id);
+    const recentEnd = new Date(Date.now() - 3_600_000);
+    const recentVisit = await db.appointment.create({ data: {
+      specialistId: ana.id, serviceId, startTime: new Date(recentEnd.getTime() - 75 * 60_000), endTime: recentEnd,
+      status: 'COMPLETED', autoCompletedAt: new Date(), totalPriceRon: 150,
+    } });
+    appointmentIds.push(recentVisit.id);
+    const cancelled = await db.appointment.create({ data: {
+      specialistId: ana.id, serviceId, startTime: new Date(Date.now() + 86_400_000),
+      endTime: new Date(Date.now() + 86_400_000 + 75 * 60_000), status: 'CANCELLED', totalPriceRon: 150,
+    } });
+    appointmentIds.push(cancelled.id);
     const employee = await login('ana@admin.com');
     const admin = await login('ioana@admin.com');
 
@@ -70,8 +84,10 @@ integration('staff iCalendar subscriptions', () => {
     const feed = await api().get(oldFeedPath).expect(200);
     expect(feed.headers['content-type']).toMatch(/^text\/calendar; charset=utf-8/i);
     expect(feed.text).toContain(`UID:${visit.id}@beautystudio.local`);
-    expect(feed.text).toContain('SUMMARY:Make-up ocazie');
+    expect(feed.text).toContain(`SUMMARY:${serviceName} · Ana`);
     expect(feed.text).toContain('DTSTART:20980414T100000Z');
+    expect(feed.text).toContain(`UID:${recentVisit.id}@beautystudio.local`);
+    expect(feed.text).not.toContain(cancelled.id);
     expect(feed.text).not.toContain('private@example.test');
     expect(feed.text).not.toContain('0700000000');
     expect((await admin.get('/api/staff/ical-subscription').expect(200)).body.url).not.toBe(subscription.body.url);
