@@ -138,4 +138,79 @@ integration('Sprint 5 Admin', () => {
     expect(contenders.map(response => response.status).sort()).toEqual([201, 409]);
     expect(await db.appointment.count({ where: { serviceId: service.id, startTime: anotherStart } })).toBe(1);
   });
+
+  it.each(['cancel', 'reschedule'] as const)('offers a full-day Waitlist slot after reception %s', async action => {
+    const admin = await login('ADMIN');
+    const specialist = staff.find(user => user.role === 'SPECIALIST')!;
+    const specialistId = specialist.id;
+    const date = action === 'cancel' ? '2099-07-10' : '2099-07-11';
+    const service = await db.service.create({ data: { name: 'Recepție Waitlist test', category: 'MAKEUP',
+      priceRon: 50, totalDurationMinutes: 20,
+      stages: { create: { name: 'Execuție', durationMinutes: 20, stageOrder: 1, isBusy: true } } } });
+    serviceIds.push(service.id);
+    const nextDate = '2099-07-12';
+    const dates = action === 'cancel' ? [date] : [date, nextDate];
+    await db.scheduleOverride.createMany({ data: dates.map(date => ({
+      date, specialistId, isWorking: true, startTime: '10:00', endTime: '10:20',
+    })) });
+    try {
+      const slot = (day: string) => Date.parse(`${day}T07:00:00Z`);
+      const startTime = new Date(slot(date)).toISOString();
+      const scope = { date, specialistId, serviceId: service.id };
+      const board = '/api/staff/reception/waitlist';
+      const contact = { firstName: 'Test', lastName: 'Înscriere', phone: '0700000001',
+        email: `${randomUUID()}@example.test` };
+      const booking = await admin.post('/api/staff/reception/appointments').set('Origin', origin).send({
+        firstName: 'Test', lastName: 'Vizită inițială', phone: '0700000000',
+        specialistId, serviceId: service.id, slotUtcMs: slot(date),
+      }).expect(201);
+      const before = await api().get('/api/availability/days').query(scope).expect(200);
+      expect(before.body.days[0]).toMatchObject({ date, status: 'full', morning: { free: 0 } });
+      const entry = await api().post('/api/waitlist').send({ ...scope, ...contact, window: 'MORNING' }).expect(201);
+      const id = entry.body.id;
+      const pending = await admin.get(board).query({ date, specialistId }).expect(200);
+      expect(pending.body.entries).toEqual([expect.objectContaining({ ...contact, id, desiredDate: date,
+        window: 'MORNING', status: 'WAITING', canConvert: false, service: { name: service.name },
+        specialist: { firstName: specialist.firstName } })]);
+      expect(pending.body.cancelledAppointments).toEqual([]);
+
+      const releasedAt = Date.now();
+      await admin.post(`/api/staff/reception/appointments/${booking.body.id}/${action}`).set('Origin', origin)
+        .send(action === 'reschedule' ? { slotUtcMs: slot(nextDate) } : {}).expect(200);
+      const offered = await admin.get(board).query({ date, specialistId }).expect(200);
+      expect(offered.body.entries).toEqual([expect.objectContaining({
+        id, status: 'NOTIFIED', canConvert: true, offeredStartAt: startTime,
+      })]);
+      expect(offered.body.cancelledAppointments).toEqual(action === 'cancel' ? [{
+        id: booking.body.id, startTime, endTime: new Date(slot(date) + 20 * 60_000).toISOString(),
+        service: { name: service.name }, specialist: { firstName: specialist.firstName },
+      }] : []);
+      const excluded = await admin.get(board).query({ date, specialistId: staff.find(user => user.role === 'ADMIN')!.id }).expect(200);
+      expect(excluded.body).toEqual({ entries: [], cancelledAppointments: [] });
+      const otherDay = await admin.get(board).query({ date: nextDate, specialistId }).expect(200);
+      expect(otherDay.body).toEqual({ entries: [], cancelledAppointments: [] });
+      const offer = await db.waitlistEntry.findUniqueOrThrow({ where: { id } });
+      expect(offer.notifiedAt).toBeInstanceOf(Date);
+      expect(offer.expiresAt!.getTime() - 30 * 60_000).toBeGreaterThanOrEqual(releasedAt);
+      expect(offer.expiresAt!.getTime() - 30 * 60_000).toBeLessThanOrEqual(offer.notifiedAt!.getTime());
+      const mailpit = process.env.MAILPIT_API_URL || 'http://mailpit:8025';
+      const search = await fetch(`${mailpit}/api/v1/search?${new URLSearchParams({ query: `to:${contact.email}` })}`);
+      expect(search.ok).toBe(true);
+      const { messages } = await search.json() as { messages: { ID: string }[] };
+      const email = await fetch(`${mailpit}/api/v1/message/${messages[0].ID}`);
+      expect((await email.json() as { Text: string }).Text).toContain(`/oferta?token=${offer.priorityToken}`);
+      await api().post('/api/bookings').send({ ...contact, specialistId, serviceId: service.id,
+        slotUtcMs: slot(date) }).expect(409);
+
+      const converted = await admin.post(`${board}/${id}/convert`).set('Origin', origin).expect(201);
+      expect(converted.body).toMatchObject({ status: 'CONFIRMED', startTime, contact });
+      expect((await db.waitlistEntry.findUniqueOrThrow({ where: { id } })).status).toBe('CLAIMED');
+      await admin.get(board).query({ date, specialistId }).expect(200).expect(({ body }) => {
+        expect(body.entries).toEqual([]);
+        expect(body.cancelledAppointments).toEqual(offered.body.cancelledAppointments);
+      });
+    } finally {
+      await db.scheduleOverride.deleteMany({ where: { specialistId, date: { in: dates } } });
+    }
+  });
 });

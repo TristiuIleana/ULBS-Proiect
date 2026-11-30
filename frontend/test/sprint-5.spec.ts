@@ -103,18 +103,35 @@ test('manages a service and converts its Waitlist offer from reception', async (
     const contact = { firstName: 'Clientă', lastName: 'Waitlist', phone: '0700000000',
       email: `${randomUUID()}@example.test` };
     const appointment = await page.request.post('/api/staff/reception/appointments', {
-      headers: origin, data: { serviceId, specialistId, slotUtcMs: slot.utcMs, ...contact },
+      headers: origin, data: { serviceId, specialistId, slotUtcMs: slot.utcMs, ...contact, lastName: 'Vizită inițială' },
     });
     expect(appointment.status()).toBe(201);
-    await page.goto('/');
-    await page.getByRole('button', { name: /Make-up Machiaje/ }).click();
-    await page.getByRole('radio', { name: new RegExp(name) }).check();
-    await page.getByRole('button', { name: 'Zilele următoare' }).click();
-    await page.getByRole('button', { name: 'Zilele următoare' }).click();
     const dayLabel = new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'short' })
       .format(new Date(`${date}T12:00:00Z`));
-    await page.getByRole('button', { name: new RegExp(dayLabel + '.*Complet Ocupat') }).click();
-    const signup = page.getByRole('region', { name: 'Intră pe lista de așteptare' });
+    async function openFullDay(publicPage: typeof page) {
+      await publicPage.goto('/');
+      await publicPage.getByRole('button', { name: /Make-up Machiaje/ }).click();
+      await publicPage.getByRole('radio', { name: new RegExp(name) }).check();
+      await publicPage.getByRole('button', { name: 'Zilele următoare' }).click();
+      await publicPage.getByRole('button', { name: 'Zilele următoare' }).click();
+      await publicPage.getByRole('button', { name: new RegExp(dayLabel + '.*Complet Ocupat') }).click();
+      return publicPage.getByRole('region', { name: 'Intră pe lista de așteptare' });
+    }
+    const profilePage = await context.newPage();
+    try {
+      await profilePage.route('**/api/client/account', route => route.fulfill({ json: {
+        ...contact, upcoming: [], blocked: false, nextDiscount: false,
+      } }));
+      const prefilled = await openFullDay(profilePage);
+      await expect(prefilled.getByLabel('Prenume')).toHaveValue(contact.firstName);
+      await expect(prefilled.getByLabel('Nume', { exact: true })).toHaveValue(contact.lastName);
+      await expect(prefilled.getByLabel('Telefon')).toHaveValue(contact.phone);
+      await expect(prefilled.getByLabel('E-mail')).toHaveValue(contact.email);
+    } finally {
+      await profilePage.close();
+    }
+    const signup = await openFullDay(page);
+    await expect(page.getByText('Toate intervalele sunt rezervate. Te poți înscrie pe lista de așteptare.')).toBeVisible();
     if (screens) {
       for (const [theme, width] of [['light', 1440], ['light', 390], ['dark', 1440], ['dark', 390]] as const) {
         await page.setViewportSize({ width, height: 960 });
@@ -130,21 +147,42 @@ test('manages a service and converts its Waitlist offer from reception', async (
     await signup.getByLabel('Nume', { exact: true }).fill(contact.lastName);
     await signup.getByLabel('Telefon').fill(contact.phone);
     await signup.getByLabel('E-mail').fill(contact.email);
+    await signup.getByRole('radio', { name: /Doar Dimineața/ }).check();
     const enrolled = page.waitForResponse(response => response.url().endsWith('/api/waitlist') && response.request().method() === 'POST');
-    await signup.getByRole('button', { name: /Înscrie-mă pe lista de așteptare/ }).click();
+    await signup.getByRole('button', { name: 'Înscrie-te pe lista de așteptare' }).click();
+    expect((await enrolled).request().postDataJSON()).toMatchObject({ serviceId, specialistId, date, window: 'MORNING' });
     expect((await enrolled).status()).toBe(201);
     await expect(signup.getByText(/Te-ai înscris cu succes/)).toBeVisible();
     expect((await page.request.patch(`/api/staff/services/${serviceId}`, {
       headers: origin, data: { isActive: false },
     })).status()).toBe(409);
-    const { id } = await appointment.json();
-    expect((await page.request.post(`/api/staff/reception/appointments/${id}/cancel`, { headers: origin })).status()).toBe(200);
-
     await page.goto('/staff/receptie');
     await page.getByLabel('Data calendarului').fill(date);
+    await page.getByLabel('Filtru specialistă').selectOption({ label: 'Ana' });
+    const anaCalendar = page.getByRole('region', { name: 'Agenda Ana' });
+    await anaCalendar.getByRole('button').filter({ hasText: 'Vizită inițială' }).click();
+    const visit = page.getByRole('dialog', { name: 'Detalii programare' });
+    await visit.getByRole('button', { name: 'Anulează programarea' }).click();
+    await visit.getByRole('button', { name: 'Confirmă anularea' }).click();
+    await expect(visit).toBeHidden();
     await page.getByRole('button', { name: 'Waitlist' }).click();
     const queue = page.getByRole('dialog');
-    await expect(queue.getByRole('button', { name: 'Creează programare' })).toBeVisible();
+    const requests = queue.getByRole('region', { name: 'Cereri în așteptare' });
+    const cancellations = queue.getByRole('region', { name: 'Programări anulate / Locuri eliberate' });
+    const activeEntry = requests.getByRole('article').filter({ hasText: contact.email });
+    for (const value of [`${contact.firstName} ${contact.lastName}`, contact.phone, contact.email, name, 'Ana', date, 'Dimineață', 'Ofertă activă']) {
+      await expect(activeEntry.getByText(value, { exact: true })).toBeVisible();
+    }
+    await expect(cancellations.getByText('09:00–19:00', { exact: true })).toBeVisible();
+    await expect(cancellations.getByText(name, { exact: true })).toBeVisible();
+    await expect(cancellations.getByText('Ana', { exact: true })).toBeVisible();
+    const requestBox = (await requests.boundingBox())!;
+    const cancellationBox = (await cancellations.boundingBox())!;
+    expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(cancellationBox.x);
+    expect(requestBox.y).toBe(cancellationBox.y);
+    await page.setViewportSize({ width: 390, height: 960 });
+    expect((await requests.boundingBox())!.y).toBeLessThan((await cancellations.boundingBox())!.y);
+    await page.setViewportSize({ width: 1440, height: 960 });
     if (screens) {
       for (const [theme, width] of [['light', 1440], ['light', 390], ['dark', 1440], ['dark', 390]] as const) {
         await page.setViewportSize({ width, height: 960 });
@@ -158,11 +196,14 @@ test('manages a service and converts its Waitlist offer from reception', async (
       }
     }
     const conversion = page.waitForResponse(response => response.url().endsWith('/convert') && response.request().method() === 'POST');
-    await queue.getByRole('button', { name: 'Creează programare' }).click();
+    await activeEntry.getByRole('button', { name: 'Confirmă programarea' }).click();
     const converted = await conversion;
     expect(converted.status()).toBe(201);
+    const confirmed = await converted.json();
+    expect(confirmed).toMatchObject({ status: 'CONFIRMED', startTime: new Date(slot.utcMs).toISOString(), contact });
     await expect(queue.getByText('Programarea a fost confirmată.')).toBeVisible();
-    await expect(queue.getByText(/Revendicată/)).toBeVisible();
+    await expect(activeEntry).toHaveCount(0);
+    await expect(cancellations.getByText(name, { exact: true })).toBeVisible();
     await queue.getByRole('button', { name: 'Închide' }).click();
     await expect(page.getByRole('region', { name: 'Agenda Ana' }).getByText('Confirmată', { exact: true })).toBeVisible();
     if (screens) {
@@ -175,8 +216,7 @@ test('manages a service and converts its Waitlist offer from reception', async (
         await page.screenshot({ path: join(screens, `DS-adm-calendar.${theme}.png`) });
       }
     }
-    const { id: convertedId } = await converted.json();
-    await page.request.post(`/api/staff/reception/appointments/${convertedId}/cancel`, { headers: origin });
+    await page.request.post(`/api/staff/reception/appointments/${confirmed.id}/cancel`, { headers: origin });
     await page.request.patch(`/api/staff/services/${serviceId}`, { headers: origin, data: { isActive: false } });
   } finally {
     await context.close();
