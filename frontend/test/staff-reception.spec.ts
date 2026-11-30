@@ -30,12 +30,14 @@ for (const { email, password, route, screen } of [
       await page.getByLabel('Parolă').fill(password!);
       await page.getByRole('button', { name: 'Autentifică-te' }).click();
       await expect(page).toHaveURL(new RegExp(route + '$'));
+      const period = page.getByRole('group', { name: 'Perioada calendarului' });
       const date = page.getByLabel('Data calendarului');
-      const today = page.getByRole('button', { name: 'Astăzi', exact: true });
-      const label = page.locator('[aria-label="Perioada calendarului"]').getByRole('status');
+      const today = period.getByRole('button').nth(1);
+      const label = period.getByRole('status');
       const calendarScreens = process.env.CALENDAR_DATE_SCREENSHOT_DIR;
 
       await expect(date).toHaveValue('2026-11-30');
+      await expect(today).toHaveText('Astăzi, 30 nov.');
       await expect(today).toBeDisabled();
       await expect(today).not.toHaveAttribute('title', 'Revino la astăzi');
       await expect(label).toHaveText('Astăzi · Luni, 30 nov. 2026');
@@ -49,6 +51,7 @@ for (const { email, password, route, screen } of [
 
       await page.getByRole('button', { name: 'Perioada următoare' }).click();
       await expect(date).toHaveValue('2026-12-01');
+      await expect(today).toHaveText('1 dec.');
       await expect(today).toBeEnabled();
       await expect(today).toHaveAttribute('title', 'Revino la astăzi');
       await expect(label).toHaveText('Marți, 1 dec. 2026');
@@ -66,16 +69,19 @@ for (const { email, password, route, screen } of [
       await today.focus();
       await page.keyboard.press('Enter');
       await expect(date).toHaveValue('2026-11-30');
+      await expect(today).toHaveText('Astăzi, 30 nov.');
       await expect(today).toBeDisabled();
       await expect(label).toHaveText('Astăzi · Luni, 30 nov. 2026');
 
       await date.fill('2026-12-01');
+      await expect(today).toHaveText('1 dec.');
       await expect(label).toHaveText('Marți, 1 dec. 2026');
       await page.getByRole('button', { name: 'Perioada anterioară' }).click();
       await expect(date).toHaveValue('2026-11-30');
       await page.getByRole('button', { name: 'Săptămână', exact: true }).click();
       await page.getByRole('button', { name: 'Perioada următoare' }).click();
       await expect(label).toHaveText('Luni, 7 dec. 2026');
+      await expect(today).toHaveText('7 dec.');
       await today.click();
       await expect(label).toHaveText('Astăzi · Luni, 30 nov. 2026');
       await expect(today).toBeDisabled();
@@ -83,9 +89,11 @@ for (const { email, password, route, screen } of [
       await page.clock.setFixedTime(new Date('2026-11-30T22:05:00Z'));
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await expect(label).toHaveText('Luni, 30 nov. 2026');
+      await expect(today).toHaveText('30 nov.');
       await expect(today).toBeEnabled();
       await today.click();
       await expect(label).toHaveText('Astăzi · Marți, 1 dec. 2026');
+      await expect(today).toHaveText('Astăzi, 1 dec.');
       await expect(today).toBeDisabled();
     } finally {
       await context.close();
