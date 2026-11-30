@@ -51,10 +51,10 @@ designs:
 
   - id: DS-pub-waitlist
     name: Înscriere Listă de Așteptare
-    description: Card de înscriere cu date de contact și interval preferat, integrat în wizard când nu mai sunt locuri.
+    description: Card de înscriere când nu mai sunt locuri, cu interval preferat și date de contact precompletate pentru clientele autentificate.
     kind: component
     source: frontend/src/components/public/WaitlistCard.tsx
-    screenshots: [screens/DS-pub-waitlist.light.png, screens/DS-pub-waitlist.dark.png]
+    screenshots: [screens/DS-pub-waitlist.light.png, screens/DS-pub-waitlist.dark.png, screens/DS-pub-waitlist.light.mobile.png, screens/DS-pub-waitlist.dark.mobile.png]
     design_ref: mocks/DS-pub-booking.html
     status: implemented
 
@@ -146,10 +146,10 @@ designs:
 
   - id: DS-adm-waitlist
     name: Monitorizare Listă de Așteptare
-    description: Dialogul Ioanei pentru consultarea cererilor, expedierea ofertelor active nestrimise și conversia unei oferte active în programare confirmată.
+    description: Dialogul Ioanei cu cererile active și programările anulate, alăturate pe desktop și filtrate după data și specialista alese. Ioana poate trimite oferta și confirma direct programarea.
     kind: screen
     source: frontend/src/pages/admin/WaitlistManagementPage.tsx
-    screenshots: [screens/DS-adm-waitlist.light.png, screens/DS-adm-waitlist.dark.png]
+    screenshots: [screens/DS-adm-waitlist.light.png, screens/DS-adm-waitlist.dark.png, screens/DS-adm-waitlist.light.mobile.png, screens/DS-adm-waitlist.dark.mobile.png]
     design_ref: mocks/DS-adm-calendar.html#modal-waitlist
     status: implemented
 

@@ -16,6 +16,7 @@ integration('Sprint 5 Admin', () => {
   let staff: Awaited<ReturnType<PrismaService['user']['findMany']>>;
   const password = randomUUID();
   const serviceIds: string[] = [];
+  const clientIds: string[] = [];
   const api = () => request(app.getHttpServer());
 
   async function login(role: 'ADMIN' | 'SPECIALIST') {
@@ -42,6 +43,7 @@ integration('Sprint 5 Admin', () => {
         await db.waitlistEntry.deleteMany({ where: { serviceId: { in: serviceIds } } });
         await db.appointment.deleteMany({ where: { serviceId: { in: serviceIds } } });
         await db.service.deleteMany({ where: { id: { in: serviceIds } } });
+        await db.user.deleteMany({ where: { id: { in: clientIds } } });
       }
     } finally {
       await app?.close();
@@ -160,14 +162,25 @@ integration('Sprint 5 Admin', () => {
       const board = '/api/staff/reception/waitlist';
       const contact = { firstName: 'Test', lastName: 'Înscriere', phone: '0700000001',
         email: `${randomUUID()}@example.test` };
+      const publicClient = request.agent(app.getHttpServer());
+      let clientId: string | null = null;
+      if (action === 'reschedule') {
+        const user = await db.user.create({ data: {
+          ...contact, passwordHash: await hashPassword(password), emailVerifiedAt: new Date(),
+        } });
+        clientId = user.id;
+        clientIds.push(clientId);
+        await publicClient.post('/api/client/login').send({ email: contact.email, password }).expect(200);
+      }
       const booking = await admin.post('/api/staff/reception/appointments').set('Origin', origin).send({
         firstName: 'Test', lastName: 'Vizită inițială', phone: '0700000000',
         specialistId, serviceId: service.id, slotUtcMs: slot(date),
       }).expect(201);
       const before = await api().get('/api/availability/days').query(scope).expect(200);
       expect(before.body.days[0]).toMatchObject({ date, status: 'full', morning: { free: 0 } });
-      const entry = await api().post('/api/waitlist').send({ ...scope, ...contact, window: 'MORNING' }).expect(201);
+      const entry = await publicClient.post('/api/waitlist').send({ ...scope, ...contact, window: 'MORNING' }).expect(201);
       const id = entry.body.id;
+      expect((await db.waitlistEntry.findUniqueOrThrow({ where: { id } })).clientId).toBe(clientId);
       const pending = await admin.get(board).query({ date, specialistId }).expect(200);
       expect(pending.body.entries).toEqual([expect.objectContaining({ ...contact, id, desiredDate: date,
         window: 'MORNING', status: 'WAITING', canConvert: false, service: { name: service.name },

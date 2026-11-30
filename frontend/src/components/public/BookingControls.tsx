@@ -75,16 +75,16 @@ export function useBookingDays(serviceId: string, specialistId: string | undefin
   return result?.key === key ? result : undefined;
 }
 
-export function ContactFields({ value, change }: { value: Contact; change: (contact: Contact) => void }) {
+export function ContactFields({ value, change }: { value: Contact; change?: (contact: Contact) => void }) {
   return <div className="contact-grid">
-    <label className="field">Prenume<input name="firstName" value={value.firstName} onChange={event => change({ ...value, firstName: event.target.value })}
-      autoComplete="given-name" maxLength={100} required /></label>
-    <label className="field">Nume<input name="lastName" value={value.lastName} onChange={event => change({ ...value, lastName: event.target.value })}
-      autoComplete="family-name" maxLength={100} required /></label>
-    <label className="field">Telefon<input name="phone" value={value.phone} onChange={event => change({ ...value, phone: event.target.value })}
-      autoComplete="tel" type="tel" maxLength={32} required /></label>
-    <label className="field">E-mail<input name="email" value={value.email} onChange={event => change({ ...value, email: event.target.value })}
-      autoComplete="email" type="email" maxLength={254} required /></label>
+    <label className="field">Prenume<input name="firstName" value={value.firstName} onChange={event => change?.({ ...value, firstName: event.target.value })}
+      autoComplete="given-name" maxLength={100} readOnly={!change} required /></label>
+    <label className="field">Nume<input name="lastName" value={value.lastName} onChange={event => change?.({ ...value, lastName: event.target.value })}
+      autoComplete="family-name" maxLength={100} readOnly={!change} required /></label>
+    <label className="field">Telefon<input name="phone" value={value.phone} onChange={event => change?.({ ...value, phone: event.target.value })}
+      autoComplete="tel" type="tel" maxLength={32} readOnly={!change} required /></label>
+    <label className="field">E-mail<input name="email" value={value.email} onChange={event => change?.({ ...value, email: event.target.value })}
+      autoComplete="email" type="email" maxLength={254} readOnly={!change} required /></label>
   </div>;
 }
 

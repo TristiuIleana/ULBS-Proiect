@@ -1,4 +1,4 @@
-import { ApiError, type Category, type Contact, post, request, type Slot } from './booking-api';
+import { ApiError, type Category, type Contact, post, request, type Slot, type WaitlistWindow } from './booking-api';
 
 export type Staff = { id: string; firstName: string; role: 'ADMIN' | 'SPECIALIST' };
 export type View = 'day' | 'week';
@@ -15,10 +15,14 @@ export type StaffCalendar = {
   specialists: StaffSpecialist[]; appointments: Appointment[]; fullDays: Array<{ date: string; specialistId: string }>;
 };
 export type QueueEntry = {
-  id: string; desiredDate: string; window: string; status: string; expiresAt: string | null;
+  id: string; desiredDate: string; window: WaitlistWindow; status: 'WAITING' | 'NOTIFIED'; expiresAt: string | null;
   notifiedAt: string | null; canNotify: boolean; firstName: string | null; lastName: string | null;
-  offeredStartAt: string | null; canConvert: boolean;
-  service: { name: string };
+  phone: string | null; email: string | null; offeredStartAt: string | null; canConvert: boolean;
+  service: { name: string }; specialist: { firstName: string };
+};
+export type WaitlistBoard = {
+  entries: QueueEntry[];
+  cancelledAppointments: Pick<Appointment, 'id' | 'startTime' | 'endTime' | 'service' | 'specialist'>[];
 };
 
 export const studioZone = 'Europe/Bucharest';
@@ -54,7 +58,7 @@ export const createAtDesk = (details: object) => post('/api/staff/reception/appo
 export const fetchDeskSlots = (params: Record<string, string>, signal: AbortSignal) =>
   request<{ slots: Slot[] }>(calendarUrl(true, '/slots', params), { signal });
 export const fetchQueue = (params: Record<string, string>, signal: AbortSignal) =>
-  request<{ entries: QueueEntry[] }>(calendarUrl(true, '/waitlist', params), { signal });
+  request<WaitlistBoard>(calendarUrl(true, '/waitlist', params), { signal });
 export const notifyEntry = (id: string) => post<{ notified: boolean }>(`/api/staff/reception/waitlist/${id}/notify`);
 export const convertEntry = (id: string) => post<Appointment>(`/api/staff/reception/waitlist/${id}/convert`);
 

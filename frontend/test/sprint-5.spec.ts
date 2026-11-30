@@ -165,7 +165,7 @@ test('manages a service and converts its Waitlist offer from reception', async (
     await visit.getByRole('button', { name: 'Anulează programarea' }).click();
     await visit.getByRole('button', { name: 'Confirmă anularea' }).click();
     await expect(visit).toBeHidden();
-    await page.getByRole('button', { name: 'Waitlist' }).click();
+    await page.getByRole('button', { name: 'Waitlist', exact: true }).click();
     const queue = page.getByRole('dialog');
     const requests = queue.getByRole('region', { name: 'Cereri în așteptare' });
     const cancellations = queue.getByRole('region', { name: 'Programări anulate / Locuri eliberate' });

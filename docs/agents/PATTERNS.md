@@ -14,6 +14,7 @@
 - PATTERN-006 · Verifică aceeași sesiune pentru documentul intern și API · candidate
 - PATTERN-007 · Blochează schimbările de catalog împreună cu rezervările · candidate
 - PATTERN-008 · Refolosește sincronizarea jobului înainte de citiri · candidate
+- PATTERN-009 · Citește împreună listele legate de aceeași tranzacție · candidate
 
 ---
 
@@ -95,3 +96,13 @@
 - **Example:** [AppointmentsService](../../server/src/modules/appointments/appointments.service.ts)
 - **Why:** Citirile și joburile concurente produc un singur rezultat persistat.
 - **Source:** Implementarea D-015 · confidence high
+
+---
+
+## PATTERN-009 · Citește împreună listele legate de aceeași tranzacție
+- **Status:** candidate
+- **Use when:** Un ecran afișează în paralel liste actualizate de aceeași operație.
+- **How:** Aplică același filtru ambelor citiri și execută-le într-o tranzacție PostgreSQL `REPEATABLE READ`.
+- **Example:** [StaffCalendarService.queue](../../server/src/modules/appointments/staff-calendar.service.ts)
+- **Why:** Cererea și anularea afișate provin din aceeași stare a bazei de date, inclusiv dacă o anulare are loc în timpul citirii.
+- **Source:** Fluxul Waitlist din Recepție · confidence high

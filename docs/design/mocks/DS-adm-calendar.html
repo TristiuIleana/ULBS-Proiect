@@ -756,6 +756,20 @@
       color: var(--text-muted);
       border-top: 1px solid var(--border-subtle);
     }
+    .waitlist-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .waitlist-columns h4 { margin: 0 0 12px; font-size: 18px; }
+    .waitlist-visit {
+      display: grid;
+      gap: 4px;
+      padding: 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 760px) {
+      .waitlist-columns { grid-template-columns: minmax(0, 1fr); }
+    }
   </style>
 </head>
 <body>
@@ -1160,49 +1174,37 @@
        MODAL 3: GESTIUNE LISTĂ DE AȘTEPTARE
        ======================================================== -->
   <div id="modal-waitlist" class="modal-backdrop">
-    <div class="modal-card" style="max-width:540px;">
+    <div class="modal-card" style="max-width:1024px;">
       <div class="modal-header">
         <h3 class="modal-title font-serif">Waitlist</h3>
-        <button class="modal-close" onclick="closeModal('modal-waitlist')">✕</button>
-      </div>
-      <div class="modal-body">
-        <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px;">
-          Cliente care doresc o programare pentru această zi. Când se eliberează un slot, sistemul trimite un link prioritar valabil 30 de minute.
-        </div>
-
-        <!-- Înregistrare 1 -->
-        <div style="background:var(--surface-subtle); border:1px solid var(--border-subtle); border-radius:10px; padding:12px 14px; margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <strong style="color:var(--text-primary);">Ioana Vasilescu</strong>
-            <span style="font-size:11px; color:var(--warning); font-weight:700;">Ofertă activă · Expiră la 13:00</span>
-          </div>
-          <div style="font-size:12px; color:var(--text-secondary);">
-            📞 0740 123 789 • ✉️ ioana.v@gmail.com • <strong>Laminare sprâncene</strong>
-          </div>
-          <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">
-            Interval preferat: <em>Dimineața (09:00 - 13:00)</em> • Înscrisă acum 2 ore
-          </div>
-          <button class="btn-action-secondary" style="margin-top:8px; font-size:11.5px; padding:5px 10px;" onclick="notifyWaitlistClient('Ioana Vasilescu')">
-            Trimite notificarea
-          </button>
-        </div>
-
-        <!-- Înregistrare 2 -->
-        <div style="background:var(--surface-subtle); border:1px solid var(--border-subtle); border-radius:10px; padding:12px 14px;">
-          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <strong style="color:var(--text-primary);">Denisa Popa</strong>
-            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">Poziția #2 în așteptare</span>
-          </div>
-          <div style="font-size:12px; color:var(--text-secondary);">
-            📞 0755 888 222 • ✉️ denisa.popa@yahoo.com • <strong>Make-up ocazie</strong>
-          </div>
-          <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">
-            Interval preferat: <em>Oricând în timpul zilei</em> • Înscrisă ieri
-          </div>
-        </div>
-      </div>
-      <div class="modal-actions" style="justify-content:flex-end;">
         <button class="btn-action-secondary" onclick="closeModal('modal-waitlist')">Închide</button>
+      </div>
+      <div class="modal-body waitlist-columns">
+        <section aria-labelledby="mock-waitlist-requests">
+          <h4 id="mock-waitlist-requests" class="font-serif">Cereri în așteptare</h4>
+          <article class="waitlist-visit">
+            <strong>Clientă demonstrativă</strong>
+            <span>0700000000</span>
+            <span>clienta@example.test</span>
+            <span>Make-up ocazie · Ana · 2026-12-13</span>
+            <span>Dimineață</span>
+            <strong>Ofertă activă</strong>
+            <span>Ora oferită 09:00</span>
+            <span>Expiră la 08:45</span>
+            <div>
+              <button class="btn-action-secondary" type="button" onclick="notifyWaitlistClient('Clientă demonstrativă')">Trimite notificarea</button>
+              <button class="btn-action-primary" type="button" onclick="closeModal('modal-waitlist'); showToast('Programarea a fost confirmată.')">Confirmă programarea</button>
+            </div>
+          </article>
+        </section>
+        <section aria-labelledby="mock-waitlist-cancellations">
+          <h4 id="mock-waitlist-cancellations" class="font-serif">Programări anulate / Locuri eliberate</h4>
+          <article class="waitlist-visit">
+            <strong>09:00–10:15</strong>
+            <span>Make-up ocazie</span>
+            <span>Ana</span>
+          </article>
+        </section>
       </div>
     </div>
   </div>

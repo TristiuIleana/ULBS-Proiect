@@ -131,24 +131,43 @@ export class StaffCalendarService {
   }
 
   async queue(date: string, view: 'day' | 'week', specialistId?: string) {
-    const { first, last } = calendarRange(date, view);
+    const { first, last, start, end } = calendarRange(date, view);
     const specialists = await this.specialists(specialistId);
-    const entries = await this.db.waitlistEntry.findMany({
-      where: { specialistId: { in: specialists.map(specialist => specialist.id) }, desiredDate: { gte: first, lt: last } },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: {
-        id: true, specialistId: true, desiredDate: true, window: true, status: true, expiresAt: true, offeredStartAt: true,
-        notifiedAt: true, emailClaimedAt: true, guestFirstName: true, guestLastName: true,
-        service: { select: { name: true } }, client: { select: { firstName: true, lastName: true } },
-      },
-    });
-    const now = Date.now();
-    return { entries: entries.map(({ emailClaimedAt, client, guestFirstName, guestLastName, ...entry }) => {
-      const active = entry.status === 'NOTIFIED' && (entry.expiresAt?.getTime() ?? 0) > now;
-      return { ...entry, status: entry.status === 'NOTIFIED' && !active ? 'EXPIRED' : entry.status,
-        firstName: client?.firstName ?? guestFirstName, lastName: client?.lastName ?? guestLastName,
-        canNotify: active && !entry.notifiedAt && !emailClaimedAt, canConvert: active && Boolean(entry.offeredStartAt) };
-    }) };
+    const scope = { in: specialists.map(specialist => specialist.id) };
+    const now = new Date(Date.now());
+    const [entries, cancelledAppointments] = await this.db.$transaction([
+      this.db.waitlistEntry.findMany({
+        where: { specialistId: scope, desiredDate: { gte: first, lt: last },
+          OR: [{ status: 'WAITING' }, { status: 'NOTIFIED', expiresAt: { gt: now } }] },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true, specialistId: true, desiredDate: true, window: true, status: true, expiresAt: true, offeredStartAt: true,
+          notifiedAt: true, emailClaimedAt: true, guestFirstName: true, guestLastName: true, guestPhone: true, guestEmail: true,
+          service: { select: { name: true } },
+          client: { select: { firstName: true, lastName: true, phone: true, email: true } },
+        },
+      }),
+      this.db.appointment.findMany({
+        where: { specialistId: scope, status: 'CANCELLED', startTime: { gte: start, lt: end } },
+        orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
+        select: { id: true, startTime: true, endTime: true,
+          service: { select: { name: true } }, specialist: { select: { firstName: true } } },
+      }),
+    ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    return {
+      entries: entries.map(({ emailClaimedAt, client, guestFirstName, guestLastName, guestPhone, guestEmail, ...entry }) => {
+        const offered = entry.status === 'NOTIFIED';
+        const specialist = specialists.find(person => person.id === entry.specialistId)!;
+        return {
+          ...entry, firstName: client?.firstName ?? guestFirstName, lastName: client?.lastName ?? guestLastName,
+          phone: client?.phone ?? guestPhone, email: client?.email ?? guestEmail,
+          specialist: { firstName: specialist.firstName },
+          canNotify: offered && !entry.notifiedAt && !emailClaimedAt,
+          canConvert: offered && Boolean(entry.offeredStartAt),
+        };
+      }),
+      cancelledAppointments,
+    };
   }
 
   async convert(id: string) {

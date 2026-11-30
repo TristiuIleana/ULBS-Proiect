@@ -61,12 +61,16 @@ export function WaitlistCard({ day, serviceId, specialistId, contact, changeCont
             onChange={() => setWindow(option.value)} />
           {option.label}
         </label>)}
-        {!account && <ContactFields value={contact} change={changeContact} />}
+      </fieldset>
+      <fieldset disabled={pending || account?.blocked}>
+        <legend className="sr-only">Date de contact</legend>
+        <ContactFields value={details} change={account ? undefined : changeContact} />
       </fieldset>
       <p className="waitlist-notice"><strong>🔔 Prioritate de până la 30 de minute.</strong> Primești un link securizat pentru a rezerva intervalul.</p>
+      {account?.blocked && <p className="feedback error" role="alert">Rezervarea online este blocată. Contactează salonul.</p>}
       {error && <p className="feedback error" role="alert">{error}</p>}
       <button type="submit" className="primary-button waitlist-submit" disabled={pending || account?.blocked || !eligible[window]}>
-        {pending ? 'Se înscrie…' : 'Înscrie-mă pe lista de așteptare'} <span aria-hidden="true">→</span>
+        {pending ? 'Se înscrie…' : 'Înscrie-te pe lista de așteptare'} <span aria-hidden="true">→</span>
       </button>
     </form>}
   </section>;

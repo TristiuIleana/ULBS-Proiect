@@ -152,6 +152,8 @@ Pagina afișează mesajul despre rezervarea fără cont în antet și folosește
 - **Admin (Ioana).** Calendarul Recepției arată ambele specialiste simultan și permite filtrarea după specialistă. Recepția deschide dialogurile de creare, mutare, detalii și Waitlist. În Zi Full afișează politica online și permite gestiunea prin salon.
 - **Specialistă Make-up (Ana).** Agenda personală afișează exclusiv programările proprii și detaliile clientelor aferente, fără navigare spre Recepție.
 
+Dialogul Waitlist din Recepție afișează cererile active și programările anulate pentru data și specialista din calendar. Coloanele sunt alăturate pe desktop și suprapuse pe mobil, cu cererile primele. Cardul cererii afișează datele de contact, preferința orară și starea. Acțiunea „Confirmă programarea” se activează pentru o ofertă validă. În formularul public, clienta autentificată vede datele de contact din profil.
+
 Vizitele confirmate trec automat în „Finalizată” la ora de sfârșit. În „Detalii programare”, personalul poate corecta o neprezentare până la sfârșitul aceleiași zile în ora studioului. Recepția afișează reprogramarea și anularea pentru vizitele confirmate încă neîncheiate.
 
 Loginul de personal cere e-mail și parolă. Destinația vine din sesiunea verificată de Server. Agenda zilnică se afișează ca listă cronologică, pe o singură coloană la 390 px, iar săptămâna începe luni. Exportul `.ics` respectă perioada și domeniul agendei afișate. Stările sunt etichetate în Light și Dark Mode. Cardul din `/cont` deschide implicit „Acces client”, cu autentificare și creare cont, înainte de panoul Contul Meu & Fidelizare. Tab-ul „Acces personal” afișează formularul de autentificare disponibil și pe ruta directă `/staff/login`.
