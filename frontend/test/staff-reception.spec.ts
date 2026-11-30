@@ -79,6 +79,14 @@ for (const { email, password, route, screen } of [
       await today.click();
       await expect(label).toHaveText('Astăzi · Luni, 30 nov. 2026');
       await expect(today).toBeDisabled();
+
+      await page.clock.setFixedTime(new Date('2026-11-30T22:05:00Z'));
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await expect(label).toHaveText('Luni, 30 nov. 2026');
+      await expect(today).toBeEnabled();
+      await today.click();
+      await expect(label).toHaveText('Astăzi · Marți, 1 dec. 2026');
+      await expect(today).toBeDisabled();
     } finally {
       await context.close();
     }

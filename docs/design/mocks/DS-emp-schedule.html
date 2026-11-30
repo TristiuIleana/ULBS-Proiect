@@ -49,6 +49,7 @@
     header { background: var(--card); border-bottom: 1px solid var(--border); }
     .container { max-width: 1024px; margin: auto; padding: 24px; }
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
     .between { justify-content: space-between; gap: 16px; }
     h1, h2 { margin: 0; font-family: "Playfair Display", Georgia, serif; }
     h1 { font-size: 32px; line-height: 1.25; font-weight: 500; }
@@ -132,7 +133,15 @@
       <button id="download-calendar" type="button">Descarcă .ics</button>
     </div>
     <div class="row between">
-      <label class="row" for="agenda-date">Data <input type="date" id="agenda-date" value="2026-11-21" required></label>
+      <div class="row" role="group" aria-label="Perioada calendarului">
+        <button id="agenda-prev" aria-label="Perioada anterioară" type="button">‹</button>
+        <button id="agenda-today" type="button" disabled>Astăzi</button>
+        <button id="agenda-next" aria-label="Perioada următoare" type="button">›</button>
+        <div class="row">
+          <input type="date" id="agenda-date" aria-label="Data calendarului" value="2026-11-21" required>
+          <strong role="status"><span id="agenda-today-prefix">Astăzi · </span><time id="agenda-date-label" datetime="2026-11-21">Sâmbătă, 21 nov. 2026</time></strong>
+        </div>
+      </div>
       <div class="row"><button id="view-day" aria-pressed="true" type="button">Zi</button><button id="view-week" aria-pressed="false" type="button">Săptămână</button></div>
     </div>
     <p id="feedback" role="status"></p>
@@ -186,6 +195,24 @@
     const dayButton = document.getElementById('view-day');
     const weekButton = document.getElementById('view-week');
     const dayMs = 86400000;
+    const exampleToday = date.value;
+    const today = document.getElementById('agenda-today');
+    const dateLabel = document.getElementById('agenda-date-label');
+    function selectDate(value) {
+      if (!value) return;
+      date.value = value;
+      feedback.textContent = '';
+      renderAgenda();
+    }
+    function moveDate(direction) {
+      const step = weekButton.getAttribute('aria-pressed') === 'true' ? 7 : 1;
+      const selected = Date.parse(date.value + 'T00:00:00Z');
+      const next = new Date(selected + direction * step * dayMs).toISOString().slice(0, 10);
+      selectDate(next);
+    }
+    document.getElementById('agenda-prev').addEventListener('click', () => moveDate(-1));
+    document.getElementById('agenda-next').addEventListener('click', () => moveDate(1));
+    today.addEventListener('click', () => selectDate(exampleToday));
     function visibleEntries() {
       if (weekButton.getAttribute('aria-pressed') === 'false') return appointments.filter(entry => entry.date === date.value);
       const day = new Date(date.value + 'T00:00:00Z');
@@ -219,6 +246,16 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     function renderAgenda() {
+      const isToday = date.value === exampleToday;
+      const label = new Intl.DateTimeFormat('ro-RO', {
+        timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
+      }).format(new Date(date.value + 'T00:00:00Z'));
+      today.disabled = isToday;
+      if (isToday) today.removeAttribute('title');
+      else today.title = 'Revino la astăzi';
+      document.getElementById('agenda-today-prefix').hidden = !isToday;
+      dateLabel.dateTime = date.value;
+      dateLabel.textContent = label.charAt(0).toUpperCase() + label.slice(1);
       const entries = visibleEntries()
         .sort((first, second) => first.start.localeCompare(second.start));
       agenda.replaceChildren();
@@ -252,10 +289,7 @@
       details.showModal();
     }
 
-    date.addEventListener('change', () => {
-      feedback.textContent = '';
-      renderAgenda();
-    });
+    date.addEventListener('change', () => selectDate(date.value || dateLabel.dateTime));
     document.getElementById('close-details').addEventListener('click', () => details.close());
     document.getElementById('status-actions').addEventListener('click', event => {
       const { status } = event.target.dataset;

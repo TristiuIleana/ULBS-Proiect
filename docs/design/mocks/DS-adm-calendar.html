@@ -310,7 +310,8 @@
     .date-nav-group {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .btn-nav-arrow {
@@ -332,9 +333,13 @@
     }
 
     .current-date-title {
-      font-size: 20px;
+      font-size: 14px;
+      font-weight: 700;
       color: var(--text-primary);
     }
+
+    .date-nav-group input { width: auto; }
+    .date-nav-group button:disabled { cursor: not-allowed; opacity: .55; }
 
     .view-switchers {
       display: flex;
@@ -428,7 +433,6 @@
 
     @media (max-width: 640px) {
       .date-nav-group, .calendar-peak-banner { flex-wrap: wrap; }
-      .date-nav-group .current-date-title { font-size: 16px; }
       .col-header-cell { padding: 8px; flex-wrap: wrap; gap: 4px; }
       #view-default .columns-header,
       #view-default .calendar-timegrid { grid-template-columns: 48px repeat(2, minmax(0, 1fr)); }
@@ -830,11 +834,14 @@
 
   <!-- CONTROLER DATĂ & VIZUALIZARE -->
   <div class="calendar-controls-bar">
-    <div class="date-nav-group">
-      <button class="btn-nav-arrow" onclick="changeDate(-1)">‹</button>
-      <h2 id="calendar-date-display" class="current-date-title font-serif">Sâmbătă, 21 Noiembrie 2026</h2>
-      <button class="btn-nav-arrow" onclick="changeDate(1)">›</button>
-      <button class="btn-action-secondary" style="padding:6px 12px; font-size:12px;" onclick="changeDate(0)">Astăzi</button>
+    <div class="date-nav-group" role="group" aria-label="Perioada calendarului">
+      <button class="btn-nav-arrow" aria-label="Perioada anterioară" onclick="changeDate(-1)">‹</button>
+      <button id="calendar-today" class="btn-action-secondary" onclick="changeDate(0)" disabled>Astăzi</button>
+      <button class="btn-nav-arrow" aria-label="Perioada următoare" onclick="changeDate(1)">›</button>
+      <div class="date-nav-group">
+        <input type="date" id="calendar-date" class="form-input-modal" aria-label="Data calendarului" value="2026-11-21" onchange="setCalendarDate(this.value)">
+        <p class="current-date-title" role="status"><span id="calendar-today-prefix">Astăzi · </span><time id="calendar-date-display" datetime="2026-11-21">Sâmbătă, 21 nov. 2026</time></p>
+      </div>
     </div>
 
     <label class="specialist-filter">
@@ -1221,7 +1228,7 @@
 
   <!-- SCRIPT INTERACTIV CALENDAR -->
   <script>
-    let currentDateOffset = 0;
+    const exampleToday = Date.parse('2026-11-21T00:00:00Z');
     function downloadMockCalendar() {
       const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Beauty Studio//Mock//RO', 'BEGIN:VEVENT',
         'UID:receptie-demo@beautystudio.local', 'DTSTAMP:20261120T120000Z', 'DTSTART:20261121T090000Z',
@@ -1251,23 +1258,28 @@
     }
 
     function changeDate(delta) {
-      if (delta === 0) currentDateOffset = 0;
-      else currentDateOffset += delta;
+      const selected = Date.parse(document.getElementById('calendar-date').value + 'T00:00:00Z');
+      const next = delta === 0 ? exampleToday : selected + delta * 86400000;
+      setCalendarDate(new Date(next).toISOString().slice(0, 10));
+    }
 
-      const title = document.getElementById('calendar-date-display');
-      if (currentDateOffset === 0) {
-        title.innerText = "Sâmbătă, 21 Noiembrie 2026";
-        switchState('default');
-      } else if (currentDateOffset === 1) {
-        title.innerText = "Duminică, 22 Noiembrie 2026";
-        switchState('default');
-      } else if (currentDateOffset === -1) {
-        title.innerText = "Vineri, 20 Noiembrie 2026";
-        switchState('default');
-      } else {
-        title.innerText = `Ziua ${21 + currentDateOffset} Noiembrie 2026`;
-        switchState('empty');
-      }
+    function setCalendarDate(date) {
+      const time = document.getElementById('calendar-date-display');
+      date = date || time.dateTime;
+      const selected = Date.parse(date + 'T00:00:00Z');
+      const isToday = selected === exampleToday;
+      const label = new Intl.DateTimeFormat('ro-RO', {
+        timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
+      }).format(selected);
+      const today = document.getElementById('calendar-today');
+      document.getElementById('calendar-date').value = date;
+      document.getElementById('calendar-today-prefix').hidden = !isToday;
+      time.dateTime = date;
+      time.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+      today.disabled = isToday;
+      if (isToday) today.removeAttribute('title');
+      else today.title = 'Revino la astăzi';
+      switchState(Math.abs(selected - exampleToday) <= 86400000 ? 'default' : 'empty');
     }
 
     function openModal(id) {

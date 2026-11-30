@@ -11,11 +11,15 @@ import { WaitlistManagementPage } from '../admin/WaitlistManagementPage';
 
 type Dialog = { type: 'detail' | 'move'; appointment: Appointment } | { type: 'create' | 'waitlist' };
 const plugins = [timeGridPlugin, luxonPlugin];
+const calendarDateFormat = new Intl.DateTimeFormat('ro-RO', {
+  timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
+});
 const contactName = (appointment: Appointment) =>
   [appointment.contact.firstName, appointment.contact.lastName].filter(Boolean).join(' ') || 'Clientă';
 
 export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staff; reception?: boolean }) {
-  const [date, setDate] = useState(studioDate);
+  const [today, setToday] = useState(studioDate);
+  const [date, setDate] = useState(today);
   const [view, setView] = useState<View>('day');
   const [specialistId, setSpecialist] = useState('');
   const [calendar, setCalendar] = useState<StaffCalendar | null>(null);
@@ -28,6 +32,16 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
   const [pending, setPending] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
   const query = useMemo(() => ({ date, view, ...(specialistId ? { specialistId } : {}) }), [date, view, specialistId]);
+
+  useEffect(() => {
+    const updateToday = () => setToday(studioDate());
+    const timer = window.setInterval(updateToday, 60_000);
+    window.addEventListener('focus', updateToday);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', updateToday);
+    };
+  }, []);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -49,7 +63,7 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
   }, [calendar]);
 
   function selectDate(value: string) {
-    if (!value || value === date) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value === date) return;
     setCalendar(null);
     setDate(value);
   }
@@ -86,6 +100,8 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
   }
 
   const dayStep = view === 'week' ? 7 : 1;
+  const isToday = date === today;
+  const dateLabel = calendarDateFormat.format(new Date(`${date}T00:00:00Z`));
   const snapshot = dialog && 'appointment' in dialog ? dialog.appointment : null;
   const selected = calendar?.appointments.find(appointment => appointment.id === snapshot?.id) ?? snapshot;
   const mayManage = reception && selected?.status === 'CONFIRMED' && Date.parse(selected.endTime) > Date.now();
@@ -104,13 +120,20 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
     </header>
     <section className="card staff-workspace" aria-label="Calendar">
       <div className="staff-row">
-        <div className="staff-controls" aria-label="Perioada calendarului">
+        <div className="staff-controls" role="group" aria-label="Perioada calendarului">
           <button className="secondary-button" aria-label="Perioada anterioară" onClick={() => selectDate(shiftDate(date, -dayStep))}>‹</button>
-          <button className="secondary-button" onClick={() => selectDate(studioDate())}>Astăzi</button>
+          <button className="secondary-button" disabled={isToday} title={isToday ? undefined : 'Revino la astăzi'}
+            onClick={() => selectDate(studioDate())}>Astăzi</button>
           <button className="secondary-button" aria-label="Perioada următoare" onClick={() => selectDate(shiftDate(date, dayStep))}>›</button>
-          <label className="field"><span className="sr-only">Data calendarului</span>
-            <input type="date" value={date} onChange={event => selectDate(event.target.value)} />
-          </label>
+          <div className="staff-controls">
+            <label className="field"><span className="sr-only">Data calendarului</span>
+              <input type="date" value={date} onChange={event => selectDate(event.target.value)} />
+            </label>
+            <p role="status"><strong>
+              {isToday && 'Astăzi · '}
+              <time dateTime={date}>{dateLabel.charAt(0).toLocaleUpperCase('ro-RO') + dateLabel.slice(1)}</time>
+            </strong></p>
+          </div>
         </div>
         <div className="staff-controls" aria-label="Vizualizare">
           <button className="secondary-button" aria-pressed={view === 'day'} onClick={() => selectView('day')}>Zi</button>
