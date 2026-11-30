@@ -13,6 +13,78 @@ test('protects a direct request for an internal document', async ({ request }) =
   expect(response.headers().location).toBe('/staff/login');
 });
 
+for (const { email, password, route, screen } of [
+  { email: 'ioana@admin.com', password: ioanaPassword, route: '/staff/receptie', screen: 'DS-adm-calendar' },
+  { email: 'ana@admin.com', password: anaPassword, route: '/staff/agenda', screen: 'DS-emp-calendar' },
+]) {
+  test(`shows the selected date and only enables returning to today on ${route}`, async ({ browser, baseURL }) => {
+    test.skip(!password, 'Requires a local staff seed account.');
+    const context = await browser.newContext({
+      baseURL, timezoneId: 'America/Los_Angeles', colorScheme: 'light', viewport: { width: 1440, height: 960 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.clock.setFixedTime(new Date('2026-11-29T22:05:00Z'));
+      await page.goto('/staff/login');
+      await page.getByLabel('E-mail').fill(email);
+      await page.getByLabel('Parolă').fill(password!);
+      await page.getByRole('button', { name: 'Autentifică-te' }).click();
+      await expect(page).toHaveURL(new RegExp(route + '$'));
+      const date = page.getByLabel('Data calendarului');
+      const today = page.getByRole('button', { name: 'Astăzi', exact: true });
+      const label = page.locator('[aria-label="Perioada calendarului"]').getByRole('status');
+      const calendarScreens = process.env.CALENDAR_DATE_SCREENSHOT_DIR;
+
+      await expect(date).toHaveValue('2026-11-30');
+      await expect(today).toBeDisabled();
+      await expect(today).not.toHaveAttribute('title', 'Revino la astăzi');
+      await expect(label).toHaveText('Astăzi · Luni, 30 nov. 2026');
+
+      if (calendarScreens) {
+        await expect(page.getByText('Se încarcă programările…')).toBeHidden();
+        await page.screenshot({ path: join(calendarScreens, `${screen}.light.png`) });
+        await page.getByRole('button', { name: /Mod întunecat/ }).click();
+        await page.screenshot({ path: join(calendarScreens, `${screen}.dark.png`) });
+      }
+
+      await page.getByRole('button', { name: 'Perioada următoare' }).click();
+      await expect(date).toHaveValue('2026-12-01');
+      await expect(today).toBeEnabled();
+      await expect(today).toHaveAttribute('title', 'Revino la astăzi');
+      await expect(label).toHaveText('Marți, 1 dec. 2026');
+      await expect(label.locator('time')).toHaveAttribute('datetime', '2026-12-01');
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(label).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      if (calendarScreens) {
+        await expect(page.getByText('Se încarcă programările…')).toBeHidden();
+        await page.screenshot({ path: join(calendarScreens, `${screen}.dark.mobile.png`) });
+        await page.getByRole('button', { name: /Mod luminos/ }).click();
+        await page.screenshot({ path: join(calendarScreens, `${screen}.light.mobile.png`) });
+      }
+      await today.focus();
+      await page.keyboard.press('Enter');
+      await expect(date).toHaveValue('2026-11-30');
+      await expect(today).toBeDisabled();
+      await expect(label).toHaveText('Astăzi · Luni, 30 nov. 2026');
+
+      await date.fill('2026-12-01');
+      await expect(label).toHaveText('Marți, 1 dec. 2026');
+      await page.getByRole('button', { name: 'Perioada anterioară' }).click();
+      await expect(date).toHaveValue('2026-11-30');
+      await page.getByRole('button', { name: 'Săptămână', exact: true }).click();
+      await page.getByRole('button', { name: 'Perioada următoare' }).click();
+      await expect(label).toHaveText('Luni, 7 dec. 2026');
+      await today.click();
+      await expect(label).toHaveText('Astăzi · Luni, 30 nov. 2026');
+      await expect(today).toBeDisabled();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test('shows automatic completion in Reception, Agenda and Reports and corrects a same-day no-show', async ({ browser, baseURL }) => {
   const databaseUrl = process.env.BOOKING_E2E_DATABASE_URL;
   test.skip(!ioanaPassword || !anaPassword || !databaseUrl, 'Requires the seed accounts and isolated PostgreSQL.');
