@@ -135,7 +135,7 @@
     <div class="row between">
       <div class="row" role="group" aria-label="Perioada calendarului">
         <button id="agenda-prev" aria-label="Perioada anterioară" type="button">‹</button>
-        <button id="agenda-today" type="button" disabled>Astăzi</button>
+        <button id="agenda-today" type="button" disabled>Astăzi, 21 nov.</button>
         <button id="agenda-next" aria-label="Perioada următoare" type="button">›</button>
         <div class="row">
           <input type="date" id="agenda-date" aria-label="Data calendarului" value="2026-11-21" required>
@@ -247,9 +247,14 @@
     });
     function renderAgenda() {
       const isToday = date.value === exampleToday;
+      const selected = new Date(date.value + 'T00:00:00Z');
       const label = new Intl.DateTimeFormat('ro-RO', {
         timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
-      }).format(new Date(date.value + 'T00:00:00Z'));
+      }).format(selected);
+      const shortLabel = new Intl.DateTimeFormat('ro-RO', {
+        timeZone: 'UTC', day: 'numeric', month: 'short',
+      }).format(selected);
+      today.textContent = isToday ? 'Astăzi, ' + shortLabel : shortLabel;
       today.disabled = isToday;
       if (isToday) today.removeAttribute('title');
       else today.title = 'Revino la astăzi';

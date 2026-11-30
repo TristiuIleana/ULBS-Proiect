@@ -836,7 +836,7 @@
   <div class="calendar-controls-bar">
     <div class="date-nav-group" role="group" aria-label="Perioada calendarului">
       <button class="btn-nav-arrow" aria-label="Perioada anterioară" onclick="changeDate(-1)">‹</button>
-      <button id="calendar-today" class="btn-action-secondary" onclick="changeDate(0)" disabled>Astăzi</button>
+      <button id="calendar-today" class="btn-action-secondary" onclick="changeDate(0)" disabled>Astăzi, 21 nov.</button>
       <button class="btn-nav-arrow" aria-label="Perioada următoare" onclick="changeDate(1)">›</button>
       <div class="date-nav-group">
         <input type="date" id="calendar-date" class="form-input-modal" aria-label="Data calendarului" value="2026-11-21" onchange="setCalendarDate(this.value)">
@@ -1271,11 +1271,15 @@
       const label = new Intl.DateTimeFormat('ro-RO', {
         timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
       }).format(selected);
+      const shortLabel = new Intl.DateTimeFormat('ro-RO', {
+        timeZone: 'UTC', day: 'numeric', month: 'short',
+      }).format(selected);
       const today = document.getElementById('calendar-today');
       document.getElementById('calendar-date').value = date;
       document.getElementById('calendar-today-prefix').hidden = !isToday;
       time.dateTime = date;
       time.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+      today.textContent = isToday ? 'Astăzi, ' + shortLabel : shortLabel;
       today.disabled = isToday;
       if (isToday) today.removeAttribute('title');
       else today.title = 'Revino la astăzi';

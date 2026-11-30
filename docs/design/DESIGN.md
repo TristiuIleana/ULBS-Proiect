@@ -152,7 +152,7 @@ Pagina afișează mesajul despre rezervarea fără cont în antet și folosește
 - **Admin (Ioana).** Calendarul Recepției arată ambele specialiste simultan și permite filtrarea după specialistă. Recepția deschide dialogurile de creare, mutare, detalii și Waitlist. În Zi Full afișează politica online și permite gestiunea prin salon.
 - **Specialistă Make-up (Ana).** Agenda personală afișează exclusiv programările proprii și detaliile clientelor aferente, fără navigare spre Recepție.
 
-Bara de navigare afișează lângă selector data selectată cu ziua săptămânii și anul, în ora studioului. Pentru ziua curentă, eticheta începe cu „Astăzi ·”, iar butonul „Astăzi” este dezactivat. Pentru celelalte date, butonul este activ și afișează tooltipul „Revino la astăzi”. Pe mobil, grupul selectorului și etichetei poate trece pe un rând nou.
+Bara de navigare afișează lângă selector data selectată cu ziua săptămânii și anul, în ora studioului. Butonul dintre săgeți afișează data scurtă, de exemplu „1 dec.”, și revine la ziua curentă cu tooltipul „Revino la astăzi”. În ziua curentă, butonul este dezactivat și afișează data cu prefixul „Astăzi,”, de exemplu „Astăzi, 30 nov.”. Eticheta completă începe atunci cu „Astăzi ·”. Pe mobil, grupul selectorului și etichetei poate trece pe un rând nou.
 
 Dialogul Waitlist din Recepție afișează cererile active și programările anulate pentru data și specialista din calendar. Coloanele sunt alăturate pe desktop și suprapuse pe mobil, cu cererile primele. Cardul cererii afișează datele de contact, preferința orară și starea. Acțiunea „Confirmă programarea” se activează pentru o ofertă validă. În formularul public, clienta autentificată vede datele de contact din profil.
 

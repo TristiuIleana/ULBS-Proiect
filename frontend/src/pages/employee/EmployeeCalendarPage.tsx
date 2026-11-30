@@ -14,6 +14,9 @@ const plugins = [timeGridPlugin, luxonPlugin];
 const calendarDateFormat = new Intl.DateTimeFormat('ro-RO', {
   timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
 });
+const shortCalendarDateFormat = new Intl.DateTimeFormat('ro-RO', {
+  timeZone: 'UTC', day: 'numeric', month: 'short',
+});
 const contactName = (appointment: Appointment) =>
   [appointment.contact.firstName, appointment.contact.lastName].filter(Boolean).join(' ') || 'Clientă';
 
@@ -101,7 +104,9 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
 
   const dayStep = view === 'week' ? 7 : 1;
   const isToday = date === today;
-  const dateLabel = calendarDateFormat.format(new Date(`${date}T00:00:00Z`));
+  const selectedDate = new Date(`${date}T00:00:00Z`);
+  const dateLabel = calendarDateFormat.format(selectedDate);
+  const shortDateLabel = shortCalendarDateFormat.format(selectedDate);
   const snapshot = dialog && 'appointment' in dialog ? dialog.appointment : null;
   const selected = calendar?.appointments.find(appointment => appointment.id === snapshot?.id) ?? snapshot;
   const mayManage = reception && selected?.status === 'CONFIRMED' && Date.parse(selected.endTime) > Date.now();
@@ -123,7 +128,7 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
         <div className="staff-controls" role="group" aria-label="Perioada calendarului">
           <button className="secondary-button" aria-label="Perioada anterioară" onClick={() => selectDate(shiftDate(date, -dayStep))}>‹</button>
           <button className="secondary-button" disabled={isToday} title={isToday ? undefined : 'Revino la astăzi'}
-            onClick={() => selectDate(studioDate())}>Astăzi</button>
+            onClick={() => selectDate(studioDate())}>{isToday ? `Astăzi, ${shortDateLabel}` : shortDateLabel}</button>
           <button className="secondary-button" aria-label="Perioada următoare" onClick={() => selectDate(shiftDate(date, dayStep))}>›</button>
           <div className="staff-controls">
             <label className="field"><span className="sr-only">Data calendarului</span>

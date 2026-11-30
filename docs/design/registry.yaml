@@ -97,7 +97,7 @@ designs:
 
   - id: DS-adm-calendar
     name: Calendar Recepție Multi-Angajat
-    description: Calendarul Ioanei pe zi și săptămână, cu data selectată lângă selector și revenire la ziua curentă, ambele specialiste, gestiune prin Recepție, finalizare automată și corectarea neprezentărilor în aceeași zi, Zi Full, Waitlist și export iCalendar.
+    description: Calendarul Ioanei pe zi și săptămână, cu data lângă selector și buton cu dată scurtă pentru revenire la ziua curentă, ambele specialiste, gestiune prin Recepție, finalizare automată și corectarea neprezentărilor în aceeași zi, Zi Full, Waitlist și export iCalendar.
     kind: screen
     source: frontend/src/pages/admin/ReceptionCalendarPage.tsx
     screenshots: [screens/DS-adm-calendar.light.png, screens/DS-adm-calendar.dark.png, screens/DS-adm-calendar.light.mobile.png, screens/DS-adm-calendar.dark.mobile.png]
@@ -158,7 +158,7 @@ designs:
   # ==========================================
   - id: DS-emp-calendar
     name: Calendar Personal Angajat
-    description: Agenda proprie pe zi sau săptămână, cu data selectată lângă selector și revenire la ziua curentă, detalii clientă, finalizare automată, corectarea neprezentărilor proprii în aceeași zi și export iCalendar.
+    description: Agenda proprie pe zi sau săptămână, cu data lângă selector și buton cu dată scurtă pentru revenire la ziua curentă, detalii clientă, finalizare automată, corectarea neprezentărilor proprii în aceeași zi și export iCalendar.
     kind: screen
     source: frontend/src/pages/employee/EmployeeCalendarPage.tsx
     screenshots: [screens/DS-emp-calendar.light.png, screens/DS-emp-calendar.dark.png, screens/DS-emp-calendar.light.mobile.png, screens/DS-emp-calendar.dark.mobile.png]
