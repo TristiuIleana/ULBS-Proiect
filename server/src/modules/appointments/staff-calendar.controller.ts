@@ -10,6 +10,35 @@ import { MoveDto } from './appointment-management.controller';
 import { AppointmentManagementService } from './appointment-management.service';
 import { PublicBookingDto, UUID } from './public-booking.dto';
 import { StaffCalendarService } from './staff-calendar.service';
+import { StaffCalendarSubscriptionService } from './staff-calendar-subscription.service';
+
+@Controller('api/calendar/ical')
+export class PublicCalendarSubscriptionController {
+  constructor(private readonly subscriptions: StaffCalendarSubscriptionService) {}
+
+  @Get(':token.ics')
+  async feed(@Param('token') token: string, @Res() response: Response) {
+    const body = await this.subscriptions.feed(token);
+    response.set({ 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' }).send(body);
+  }
+}
+
+@Controller('api/staff/ical-subscription')
+@UseGuards(StaffGuard)
+export class StaffCalendarSubscriptionController {
+  constructor(private readonly subscriptions: StaffCalendarSubscriptionService) {}
+
+  @Get()
+  get(@CurrentStaff() user: StaffUser) {
+    return this.subscriptions.getUrl(user);
+  }
+
+  @Post('regenerate')
+  @HttpCode(200)
+  regenerate(@CurrentStaff() user: StaffUser) {
+    return this.subscriptions.regenerate(user);
+  }
+}
 
 class CalendarQuery {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)

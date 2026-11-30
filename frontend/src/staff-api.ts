@@ -61,6 +61,8 @@ export const fetchQueue = (params: Record<string, string>, signal: AbortSignal) 
   request<WaitlistBoard>(calendarUrl(true, '/waitlist', params), { signal });
 export const notifyEntry = (id: string) => post<{ notified: boolean }>(`/api/staff/reception/waitlist/${id}/notify`);
 export const convertEntry = (id: string) => post<Appointment>(`/api/staff/reception/waitlist/${id}/convert`);
+export const fetchIcalSubscription = (signal?: AbortSignal) => request<{ url: string }>('/api/staff/ical-subscription', { signal });
+export const regenerateIcalSubscription = () => post<{ url: string }>('/api/staff/ical-subscription/regenerate');
 
 export function staffError(error: unknown) {
   if (error instanceof ApiError && error.status === 401) location.replace('/staff/login');

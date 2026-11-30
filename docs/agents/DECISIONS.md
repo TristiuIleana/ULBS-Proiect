@@ -18,6 +18,7 @@
 - D-012 · Acces exclusiv și drepturi distincte pentru personal
 - D-013 · Recepție Admin, Waitlist și export iCalendar
 - D-016 · Zile demonstrative pentru Waitlist
+- D-017 · Interval și conținut pentru abonarea la iCalendar
 
 ### [Automatic completion](decisions/automatic-completion.md)
 - D-015 · Finalizarea automată și corectarea neprezentărilor
@@ -152,4 +153,13 @@
 - **Rule:** Seed-ul local poate crea 2–3 zile lucrătoare viitoare comune Ioanei și Anei, în ora studioului, cu excepții de orar 09:00–17:00. Zilele sunt ocupate cu programări demonstrative `CONFIRMED` și etape din catalog. Rerularea păstrează zilele demonstrative încă pline și alege zile eligibile pentru a înlocui zilele folosite. Programările, excepțiile de orar și cererile Waitlist existente se păstrează. Orarul săptămânal urmează D-004.
 - **Why:** Permite demonstrarea înscrierii, a anulării și a confirmării din Recepție pe date relative la ziua curentă.
 - **Evidence:** Utilizatorul a aprobat planul și excepția D-016 pentru intervalul 09:00–17:00.
+- **Source:** user · confidence high
+
+## D-017 · Interval și conținut pentru abonarea la iCalendar
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** Feed-ul privat al fiecărui cont fix de personal include programările `CONFIRMED` încă în curs sau viitoare și programările `COMPLETED` automat, încheiate în ultimele 30 de zile. Feed-ul folosește UTC, identificatori iCalendar stabili și nu include datele de contact ale clientelor. URL-ul de abonare este creat la prima cerere autentificată și poate fi regenerat numai de titularul autentificat; regenerarea revocă URL-ul anterior.
+- **Why:** Oferă abonare la agenda actualizată fără să expună calendarul printr-o sesiune de personal.
+- **Evidence:** Aprobarea utilizatorului pentru planul și decizia D-017, 2026-11-30.
 - **Source:** user · confidence high

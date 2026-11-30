@@ -10,17 +10,20 @@ import { AppointmentManagementService } from './appointment-management.service';
 import { AdminAppointmentsController, AppointmentManagementController } from './appointment-management.controller';
 import { NotificationJobsService } from '../notifications/notification-jobs.service';
 import { StaffAccessModule } from '../staff-access/staff-access.module';
-import { EmployeeCalendarController, ReceptionCalendarController } from './staff-calendar.controller';
+import { EmployeeCalendarController, PublicCalendarSubscriptionController, ReceptionCalendarController,
+  StaffCalendarSubscriptionController } from './staff-calendar.controller';
 import { StaffCalendarService } from './staff-calendar.service';
+import { StaffCalendarSubscriptionService } from './staff-calendar-subscription.service';
 import { StaffReportsController } from '../staff-access/staff-reports.controller';
 import { StaffServicesController } from '../staff-access/staff-services.controller';
 
 @Module({
   imports: [AvailabilityModule, ClientAccessModule, StaffAccessModule],
   controllers: [PublicBookingsController, AppointmentManagementController, AdminAppointmentsController,
-    WaitlistController, EmployeeCalendarController, ReceptionCalendarController, StaffReportsController, StaffServicesController],
+    WaitlistController, EmployeeCalendarController, ReceptionCalendarController, PublicCalendarSubscriptionController,
+    StaffCalendarSubscriptionController, StaffReportsController, StaffServicesController],
   providers: [AppointmentsService, AppointmentManagementService, BookingConfirmationService, WaitlistService,
-    NotificationJobsService, StaffCalendarService],
+    NotificationJobsService, StaffCalendarService, StaffCalendarSubscriptionService],
   exports: [AppointmentsService],
 })
 export class AppointmentsModule {}

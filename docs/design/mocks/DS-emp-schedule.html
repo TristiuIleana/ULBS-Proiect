@@ -130,7 +130,10 @@
         <h1>Programările mele</h1>
         <span class="muted">Ana · Agenda demonstrativă</span>
       </div>
-      <button id="download-calendar" type="button">Descarcă .ics</button>
+      <div class="row">
+        <button id="download-calendar" type="button">Descarcă .ics</button>
+        <button id="open-ical" type="button">Abonare iCal</button>
+      </div>
     </div>
     <div class="row between">
       <div class="row" role="group" aria-label="Perioada calendarului">
@@ -164,6 +167,18 @@
     <div class="row" id="status-actions">
       <button type="button" data-status="Neprezentare">Neprezentare</button>
     </div>
+  </dialog>
+  <dialog class="card" id="ical-subscription" aria-labelledby="ical-title">
+    <div class="row between"><h2 id="ical-title">Abonare iCal</h2>
+      <button type="button" id="close-ical">Închide</button></div>
+    <p>Folosește acest URL în Google Calendar sau Outlook la abonarea la un calendar web.</p>
+    <label for="mock-ical-url">URL de abonare</label>
+    <input id="mock-ical-url" value="https://calendar.example.test/api/calendar/ical/••••••••.ics" readonly>
+    <div class="row">
+      <button type="button" id="copy-ical">Copiază URL abonare</button>
+      <button type="button" id="rotate-ical">Regenerează URL</button>
+    </div>
+    <p id="ical-feedback" role="status"></p>
   </dialog>
 
   <template id="entry-template">
@@ -296,6 +311,17 @@
 
     date.addEventListener('change', () => selectDate(date.value || dateLabel.dateTime));
     document.getElementById('close-details').addEventListener('click', () => details.close());
+    const icalDialog = document.getElementById('ical-subscription');
+    document.getElementById('open-ical').addEventListener('click', () => icalDialog.showModal());
+    document.getElementById('close-ical').addEventListener('click', () => icalDialog.close());
+    document.getElementById('copy-ical').addEventListener('click', () => {
+      document.getElementById('ical-feedback').textContent = 'URL copiat';
+    });
+    document.getElementById('rotate-ical').addEventListener('click', () => {
+      if (confirm('URL-ul vechi va înceta să funcționeze. Continui?')) {
+        document.getElementById('ical-feedback').textContent = 'URL regenerat';
+      }
+    });
     document.getElementById('status-actions').addEventListener('click', event => {
       const { status } = event.target.dataset;
       if (!status) return;

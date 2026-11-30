@@ -822,6 +822,7 @@
           <span>📅</span>
           <span>Descarcă .ics</span>
         </button>
+        <button class="btn-action-secondary" onclick="openModal('modal-ical')"><span>Abonare iCal</span></button>
 
         <!-- Buton Adăugare Programare -->
         <button class="btn-action-primary" onclick="openAddModal()">
@@ -1212,6 +1213,22 @@
             <span>Ana</span>
           </article>
         </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-ical" class="modal-backdrop">
+    <div class="modal-card" style="max-width:552px;">
+      <div class="modal-header"><h3 class="modal-title font-serif">Abonare iCal</h3>
+        <button class="btn-action-secondary" onclick="closeModal('modal-ical')">Închide</button></div>
+      <div class="modal-body">
+        <p>Folosește acest URL în Google Calendar sau Outlook la abonarea la un calendar web.</p>
+        <label class="form-label-modal" for="mock-ical-url">URL de abonare</label>
+        <input id="mock-ical-url" class="form-input-modal" value="https://calendar.example.test/api/calendar/ical/••••••••.ics" readonly>
+        <div class="modal-actions" style="justify-content:flex-end;">
+          <button class="btn-action-primary" onclick="showToast('URL copiat')">Copiază URL abonare</button>
+          <button class="btn-action-secondary" onclick="if(confirm('URL-ul vechi va înceta să funcționeze. Continui?')) showToast('URL regenerat')">Regenerează URL</button>
+        </div>
       </div>
     </div>
   </div>

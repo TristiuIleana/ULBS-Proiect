@@ -46,6 +46,7 @@ integration('staff iCalendar subscriptions', () => {
     try {
       if (db) {
         await db.appointment.deleteMany({ where: { id: { in: appointmentIds } } });
+        await db.staffCalendarSubscription.deleteMany({ where: { staffId: { in: [ioana?.id, ana?.id].filter(Boolean) } } });
         for (const user of [ioana, ana].filter(Boolean)) {
           await db.user.update({ where: { id: user.id }, data: { passwordHash: user.passwordHash } });
         }
@@ -81,8 +82,10 @@ integration('staff iCalendar subscriptions', () => {
 
     await api().get('/api/staff/ical-subscription').expect(401);
     const subscription = await employee.get('/api/staff/ical-subscription').expect(200);
-    expect(subscription.body.url).toMatch(/^http:\/\/localhost:17173\/api\/calendar\/ical\/[A-Za-z0-9_-]{43}\.ics$/);
-    const oldFeedPath = new URL(subscription.body.url).pathname;
+    const subscriptionUrl = new URL(subscription.body.url);
+    expect(subscriptionUrl.origin).toBe(origin);
+    expect(/^\/api\/calendar\/ical\/[A-Za-z0-9_-]{43}\.ics$/.test(subscriptionUrl.pathname)).toBe(true);
+    const oldFeedPath = subscriptionUrl.pathname;
     const feed = await api().get(oldFeedPath).expect(200);
     expect(feed.headers['content-type']).toMatch(/^text\/calendar; charset=utf-8/i);
     expect(feed.text).toContain(`UID:${visit.id}@beautystudio.local`);
@@ -92,14 +95,21 @@ integration('staff iCalendar subscriptions', () => {
     expect(feed.text).not.toContain(cancelled.id);
     expect(feed.text).not.toContain('private@example.test');
     expect(feed.text).not.toContain('0700000000');
-    expect((await admin.get('/api/staff/ical-subscription').expect(200)).body.url).not.toBe(subscription.body.url);
+    const emptyFeedUrl = new URL((await admin.get('/api/staff/ical-subscription').expect(200)).body.url);
+    const emptyFeed = await api().get(emptyFeedUrl.pathname).expect(200);
+    expect(emptyFeed.text).toContain('BEGIN:VTIMEZONE');
+    expect(emptyFeed.text).not.toContain('BEGIN:VEVENT');
+    expect(emptyFeedUrl.origin).toBe(origin);
     await api().get('/api/calendar/ical/invalid.ics').expect(404);
+    await api().get(`/api/calendar/ical/${'x'.repeat(43)}.ics`).expect(404);
 
     const rotated = await employee.post('/api/staff/ical-subscription/regenerate').set('Origin', origin).expect(200);
-    expect(rotated.body.url).toMatch(/^http:\/\/localhost:17173\/api\/calendar\/ical\/[A-Za-z0-9_-]{43}\.ics$/);
-    expect(rotated.body.url).not.toBe(subscription.body.url);
+    const rotatedUrl = new URL(rotated.body.url);
+    expect(rotatedUrl.origin).toBe(origin);
+    expect(/^\/api\/calendar\/ical\/[A-Za-z0-9_-]{43}\.ics$/.test(rotatedUrl.pathname)).toBe(true);
+    expect(rotatedUrl.pathname).not.toBe(oldFeedPath);
     await api().get(oldFeedPath).expect(404);
-    await api().get(new URL(rotated.body.url).pathname).expect(200);
+    await api().get(rotatedUrl.pathname).expect(200);
     await employee.post('/api/staff/ical-subscription/regenerate').set('Origin', 'https://invalid.example').expect(403);
   });
 });

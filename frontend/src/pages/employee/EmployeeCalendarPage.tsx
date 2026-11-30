@@ -4,12 +4,13 @@ import roLocale from '@fullcalendar/core/locales/ro';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import luxonPlugin from '@fullcalendar/luxon3';
 import { fetchCalendar, calendarUrl, dayLabel, shiftDate, staffError, studioDate, studioTime, studioZone,
-  visitAction, visitLabels, type Appointment, type Staff, type StaffCalendar, type StaffSpecialist, type View } from '../../staff-api';
+  fetchIcalSubscription, regenerateIcalSubscription, visitAction, visitLabels, type Appointment, type Staff,
+  type StaffCalendar, type StaffSpecialist, type View } from '../../staff-api';
 import { StaffDialog } from '../../components/staff/StaffDialog';
 import { DeskBookingForm } from '../admin/DeskBookingForm';
 import { WaitlistManagementPage } from '../admin/WaitlistManagementPage';
 
-type Dialog = { type: 'detail' | 'move'; appointment: Appointment } | { type: 'create' | 'waitlist' };
+type Dialog = { type: 'detail' | 'move'; appointment: Appointment } | { type: 'create' | 'waitlist' | 'ical' };
 const plugins = [timeGridPlugin, luxonPlugin];
 const calendarDateFormat = new Intl.DateTimeFormat('ro-RO', {
   timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
@@ -34,6 +35,10 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
   const [dialogError, setDialogError] = useState('');
   const [pending, setPending] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
+  const [subscriptionUrl, setSubscriptionUrl] = useState('');
+  const [subscriptionError, setSubscriptionError] = useState('');
+  const [subscriptionNotice, setSubscriptionNotice] = useState('');
+  const [subscriptionBusy, setSubscriptionBusy] = useState(false);
   const query = useMemo(() => ({ date, view, ...(specialistId ? { specialistId } : {}) }), [date, view, specialistId]);
 
   useEffect(() => {
@@ -64,6 +69,17 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
       Math.max(1_000, Math.min(next - Date.now(), 2_147_483_647)));
     return () => window.clearTimeout(timer);
   }, [calendar]);
+
+  useEffect(() => {
+    if (dialog?.type !== 'ical') return;
+    const abort = new AbortController();
+    setSubscriptionUrl('');
+    setSubscriptionError('');
+    setSubscriptionNotice('');
+    fetchIcalSubscription(abort.signal).then(result => setSubscriptionUrl(result.url))
+      .catch(failure => { if (!abort.signal.aborted) setSubscriptionError(staffError(failure)); });
+    return () => abort.abort();
+  }, [dialog]);
 
   function selectDate(value: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value === date) return;
@@ -99,6 +115,32 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
       setDialogError(staffError(failure));
     } finally {
       setPending(false);
+    }
+  }
+
+  async function copySubscriptionUrl() {
+    setSubscriptionNotice('');
+    try {
+      await navigator.clipboard.writeText(subscriptionUrl);
+      setSubscriptionNotice('URL copiat');
+      setSubscriptionError('');
+    } catch {
+      setSubscriptionError('Clipboardul nu este disponibil. Selectează și copiază URL-ul afișat.');
+    }
+  }
+
+  async function rotateSubscriptionUrl() {
+    if (!window.confirm('Generezi un URL nou? Linkul existent va înceta să funcționeze.')) return;
+    setSubscriptionBusy(true);
+    setSubscriptionNotice('');
+    setSubscriptionError('');
+    try {
+      setSubscriptionUrl((await regenerateIcalSubscription()).url);
+      setSubscriptionNotice('URL-ul de abonare a fost regenerat.');
+    } catch (failure) {
+      setSubscriptionError(staffError(failure));
+    } finally {
+      setSubscriptionBusy(false);
     }
   }
 
@@ -156,6 +198,7 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
         </div>
         <div className="staff-controls">
           {reception && <button className="secondary-button" onClick={() => open({ type: 'waitlist' })}>Waitlist</button>}
+          <button className="secondary-button" onClick={() => open({ type: 'ical' })}>Abonare iCal</button>
           {calendar?.appointments.some(row => row.status === 'CONFIRMED')
             ? <a className="secondary-button staff-download" href={calendarUrl(reception, '/calendar.ics', query)} download>Descarcă .ics</a>
             : <button className="secondary-button" disabled>Descarcă .ics</button>}
@@ -199,6 +242,20 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
     </section>
     {dialog?.type === 'waitlist' && <StaffDialog title="Waitlist" wide onClose={() => open(null)}>
       <WaitlistManagementPage query={query} refreshCalendar={() => setRevision(value => value + 1)} />
+    </StaffDialog>}
+    {dialog?.type === 'ical' && <StaffDialog title="Abonare iCal" onClose={() => open(null)}>
+      <p>Folosește acest URL în Google Calendar sau Outlook la abonarea la un calendar web. Conține programările viitoare și vizitele finalizate recent din agenda ta.</p>
+      <label className="field"><span>URL de abonare</span>
+        <input aria-label="URL de abonare iCal" value={subscriptionUrl || 'Se încarcă URL-ul…'} readOnly onFocus={event => event.currentTarget.select()} />
+      </label>
+      {subscriptionError && <p role="alert" className="staff-error">{subscriptionError}</p>}
+      {subscriptionNotice && <p role="status" className="staff-notice">{subscriptionNotice}</p>}
+      <div className="staff-controls">
+        <button className="primary-button" disabled={!subscriptionUrl} onClick={() => void copySubscriptionUrl()}>Copiază URL abonare</button>
+        <button className="secondary-button" disabled={!subscriptionUrl || subscriptionBusy} onClick={() => void rotateSubscriptionUrl()}>
+          {subscriptionBusy ? 'Se regenerează…' : 'Regenerează URL'}
+        </button>
+      </div>
     </StaffDialog>}
     {(dialog?.type === 'create' || dialog?.type === 'move') && <StaffDialog
       title={dialog.type === 'create' ? 'Programare nouă' : 'Reprogramează vizita'} onClose={() => open(null)}>

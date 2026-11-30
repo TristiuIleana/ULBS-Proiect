@@ -16,6 +16,7 @@
 - PATTERN-008 · Refolosește sincronizarea jobului înainte de citiri · candidate
 - PATTERN-009 · Citește împreună listele legate de aceeași tranzacție · candidate
 - PATTERN-010 · Păstrează istoricul la rerularea datelor demonstrative · candidate
+- PATTERN-011 · Leagă un feed privat de abonare de titularul personalului · candidate
 
 ---
 
@@ -117,3 +118,11 @@
 - **Example:** [Seed-ul Waitlist](../../server/prisma/waitlist-demo.ts)
 - **Why:** Rerularea produce o demonstrație utilizabilă și păstrează istoricul creat prin aplicație.
 - **Source:** Implementarea D-016 · confidence high
+
+## PATTERN-011 · Leagă un feed privat de abonare de titularul personalului
+- **Status:** candidate
+- **Use when:** Un calendar privat trebuie citit de o aplicație externă fără sesiunea web a personalului.
+- **How:** Păstrează tokenul bearer într-un tabel dedicat titularului, emite URL-ul numai prin sesiune autentificată, verifică identitatea titularului la citirea publică și revocă tokenul anterior la regenerare.
+- **Example:** [StaffCalendarSubscriptionService](../../server/src/modules/appointments/staff-calendar-subscription.service.ts)
+- **Why:** URL-ul permite citirea feed-ului, iar regenerarea revocă imediat accesul vechi fără a schimba sesiunea personalului.
+- **Source:** Implementarea D-017 · confidence high

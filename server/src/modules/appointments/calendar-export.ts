@@ -22,6 +22,8 @@ function fold(line: string) {
 
 export function serializeCalendar(events: CalendarEvent[]) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Beauty Studio//Personal//RO', 'CALSCALE:GREGORIAN'];
+  if (!events.length) lines.push('BEGIN:VTIMEZONE', 'TZID:Etc/UTC', 'BEGIN:STANDARD', 'DTSTART:19700101T000000',
+    'TZOFFSETFROM:+0000', 'TZOFFSETTO:+0000', 'TZNAME:UTC', 'END:STANDARD', 'END:VTIMEZONE');
   for (const event of events) {
     lines.push('BEGIN:VEVENT', `UID:${event.id}@beautystudio.local`, `DTSTAMP:${stamp(event.updatedAt)}`,
       `DTSTART:${stamp(event.startTime)}`, `DTEND:${stamp(event.endTime)}`,

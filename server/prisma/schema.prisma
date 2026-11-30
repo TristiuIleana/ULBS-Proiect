@@ -62,6 +62,7 @@ model User {
   waitlistEntries        WaitlistEntry[]
   sessions               ClientSession[]
   staffSessions          StaffSession[]
+  calendarSubscription   StaffCalendarSubscription?
 
   @@map("users")
 }
@@ -84,6 +85,14 @@ model StaffSession {
 
   @@index([userId])
   @@map("staff_sessions")
+}
+
+model StaffCalendarSubscription {
+  staffId String @id @map("staff_id") @db.Uuid
+  token   String @unique
+  staff   User   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@map("staff_calendar_subscriptions")
 }
 
 model Service {

@@ -160,6 +160,8 @@ Vizitele confirmate trec automat în „Finalizată” la ora de sfârșit. În 
 
 Loginul de personal cere e-mail și parolă. Destinația vine din sesiunea verificată de Server. Agenda zilnică se afișează ca listă cronologică, pe o singură coloană la 390 px, iar săptămâna începe luni. Exportul `.ics` respectă perioada și domeniul agendei afișate. Stările sunt etichetate în Light și Dark Mode. Cardul din `/cont` deschide implicit „Acces client”, cu autentificare și creare cont, înainte de panoul Contul Meu & Fidelizare. Tab-ul „Acces personal” afișează formularul de autentificare disponibil și pe ruta directă `/staff/login`.
 
+Calendarul Recepției și Agenda mea oferă „Abonare iCal” lângă descărcarea `.ics`. Dialogul afișează URL-ul privat al agendei sesiunii, permite copierea și regenerarea după confirmare. Feedbackul „URL copiat” apare numai după scrierea reușită în clipboard; URL-ul rămâne selectabil pentru copiere manuală.
+
 ### 6.6. Rapoarte Admin
 
 „Rapoarte” este disponibil din Recepție și Servicii. Pagina și datele pentru export cer sesiunea Admin. Prototipul comparativ folosește date fictive.

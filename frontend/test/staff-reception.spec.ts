@@ -6,6 +6,7 @@ import { join } from 'node:path';
 const ioanaPassword = process.env.IOANA_SEED_PASSWORD;
 const anaPassword = process.env.ANA_SEED_PASSWORD;
 const screenshots = process.env.STAFF_SCREENSHOT_DIR;
+const icalScreenshots = process.env.ICAL_SCREENSHOT_DIR;
 
 test('protects a direct request for an internal document', async ({ request }) => {
   const response = await request.get('/staff/receptie', { maxRedirects: 0 });
@@ -24,6 +25,9 @@ for (const { email, password, route, screen } of [
     });
     try {
       const page = await context.newPage();
+      await page.route('**/api/staff/ical-subscription', route => route.fulfill({
+        contentType: 'application/json', body: JSON.stringify({ url: 'https://calendar.example.test/api/calendar/ical/REDACTED.ics' }),
+      }));
       await page.goto('/staff/login');
       await page.getByLabel('E-mail').fill(email);
       await page.getByLabel('Parolă').fill(password!);
@@ -32,8 +36,18 @@ for (const { email, password, route, screen } of [
       await page.getByRole('button', { name: 'Abonare iCal' }).click();
       const url = page.getByRole('textbox', { name: 'URL de abonare iCal' });
       await expect(url).not.toHaveValue('Se încarcă URL-ul…');
+      if (icalScreenshots) {
+        const { mkdirSync } = await import('node:fs');
+        mkdirSync(icalScreenshots, { recursive: true });
+        const prefix = route.endsWith('receptie') ? 'DS-adm-calendar-subscription' : 'DS-emp-calendar-subscription';
+        await page.screenshot({ path: join(icalScreenshots, `${prefix}.light.png`) });
+        await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+        await page.screenshot({ path: join(icalScreenshots, `${prefix}.dark.png`) });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.screenshot({ path: join(icalScreenshots, `${prefix}.dark.mobile.png`) });
+      }
       await page.getByRole('button', { name: 'Copiază URL abonare' }).click();
-      await expect(page.getByRole('status').getByText('URL copiat')).toBeVisible();
+      await expect(page.getByText('URL copiat', { exact: true })).toBeVisible();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBeTruthy();
     } finally {
       await context.close();
