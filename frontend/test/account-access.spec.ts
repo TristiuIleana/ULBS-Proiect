@@ -55,3 +55,54 @@ test('selects the account type and submits only the corresponding form', async (
   expect((await clientLogin).method()).toBe('POST');
   await expect(page.getByRole('alert')).toHaveText('Datele de acces client sunt incorecte.');
 });
+
+test('shows and hides client, registration, staff, and reset passwords accessibly', async ({ page }) => {
+  await page.route('**/api/client/account', route => route.fulfill({ status: 401, json: {} }));
+  await page.route('**/api/client/forgot-password', route => route.fulfill({ status: 200, json: { message: 'Dacă există un cont, vei primi un link de resetare.' } }));
+  await page.route('**/api/client/reset-password', route => route.fulfill({ status: 200, json: { reset: true } }));
+  await page.route('**/api/client/login', route => route.fulfill({ status: 401, json: { message: 'Autentificare eșuată.' } }));
+  await page.route('**/api/staff/login', route => route.fulfill({ status: 401, json: { message: 'Autentificare eșuată.' } }));
+
+  await page.goto('/cont');
+  const clientPassword = page.getByLabel('Parolă');
+  await clientPassword.fill('parola-test');
+  await page.getByRole('button', { name: 'Arată parola' }).click();
+  await expect(clientPassword).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Ascunde parola' }).click();
+  await expect(clientPassword).toHaveAttribute('type', 'password');
+
+  await page.getByRole('button', { name: 'Creează cont nou' }).click();
+  const registrationPassword = page.getByLabel('Parolă');
+  await registrationPassword.fill('parola-test');
+  await page.getByRole('button', { name: 'Arată parola' }).click();
+  await expect(registrationPassword).toHaveAttribute('type', 'text');
+
+  await page.getByRole('tab', { name: 'Autentificare' }).click();
+  await page.getByRole('link', { name: 'Ai uitat parola?' }).click();
+  await expect(page.getByRole('heading', { name: 'Resetare parolă' })).toBeVisible();
+  await page.getByLabel('E-mail').fill('client@example.test');
+  const forgot = page.waitForRequest('**/api/client/forgot-password');
+  await page.getByRole('button', { name: 'Trimite linkul de resetare' }).click();
+  expect((await forgot).method()).toBe('POST');
+  await expect(page.getByRole('status')).toContainText('Dacă există un cont');
+
+  await page.goto('/cont/resetare-parola?token=valid-test-token');
+  const newPassword = page.getByLabel('Parolă nouă');
+  const confirmPassword = page.getByLabel('Confirmă parola');
+  await newPassword.fill('parola-noua-test');
+  await confirmPassword.fill('parola-noua-test');
+  await page.getByRole('button', { name: 'Arată parola' }).first().click();
+  await expect(newPassword).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Arată parola' }).click();
+  await expect(confirmPassword).toHaveAttribute('type', 'text');
+  const reset = page.waitForRequest('**/api/client/reset-password');
+  await page.getByRole('button', { name: 'Resetează parola' }).click();
+  expect((await reset).method()).toBe('POST');
+  await expect(page.getByRole('status')).toContainText('Parola a fost resetată');
+
+  await page.goto('/staff/login');
+  const staffPassword = page.getByLabel('Parolă');
+  await staffPassword.fill('parola-personal');
+  await page.getByRole('button', { name: 'Arată parola' }).click();
+  await expect(staffPassword).toHaveAttribute('type', 'text');
+});

@@ -77,3 +77,19 @@ test('Reception creates and removes a manual time block', async ({ page, baseURL
   expect(created).toBeDefined();
   await page.request.delete(`/api/staff/schedules/time-blocks/${created!.id}`, { headers: { Origin: baseURL! } });
 });
+
+test('keeps the selected-date label clear of the date input on mobile', async ({ page }) => {
+  await login(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/staff/receptie', { waitUntil: 'domcontentloaded' });
+  const dateInput = page.getByLabel('Data calendarului');
+  const dateNavigation = page.locator('.staff-date-navigation');
+  const selectedDate = dateNavigation.getByRole('status');
+  await expect(selectedDate).toBeVisible();
+  await expect(dateNavigation).toHaveCSS('flex-wrap', 'wrap');
+  const inputBox = await dateInput.boundingBox();
+  const labelBox = await selectedDate.boundingBox();
+  expect(inputBox).not.toBeNull();
+  expect(labelBox).not.toBeNull();
+  expect(labelBox!.y).toBeGreaterThanOrEqual(inputBox!.y + inputBox!.height);
+});

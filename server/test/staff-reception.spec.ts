@@ -81,6 +81,12 @@ integration('Sprint 4 staff and reception', () => {
     await staff.get('/api/staff/session').expect(401);
   });
 
+  it('marks staff cookies Secure behind an HTTPS reverse proxy', async () => {
+    const response = await api().post('/api/staff/login').set('Origin', origin)
+      .set('X-Forwarded-Proto', 'https').send({ email: 'ana@admin.com', password }).expect(200);
+    expect(response.headers['set-cookie'][0]).toMatch(/; secure/i);
+  });
+
   it('keeps all global reads and writes away from Ana, including direct IDs and export', async () => {
     const staff = await login('ana@admin.com');
     const day = { date: '2098-04-14', view: 'day' };
