@@ -40,7 +40,7 @@ async function openFutureBooking(view: Page) {
 async function submitBooking(page: Page, email: string) {
   await page.getByLabel('Prenume', { exact: true }).fill('Test');
   await page.getByLabel('Nume', { exact: true }).fill('Vizitatoare');
-  await page.getByLabel('Telefon', { exact: true }).fill('0700000000');
+  await page.getByLabel('Telefon', { exact: true }).fill('0743018896');
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/bookings'
     && response.request().method() === 'POST');
@@ -61,6 +61,7 @@ test('reserves immediately across sessions and confirms through the link deliver
     await expect(otherSlot).toBeEnabled();
     await firstFree.click();
     const response = await submitBooking(page, email);
+    expect(response.request().postDataJSON()).toMatchObject({ phone: '+40743018896' });
     const booking = await response.json();
     expect(response.status()).toBe(201);
     expect(booking.status).toBe('PENDING_CONFIRMATION');

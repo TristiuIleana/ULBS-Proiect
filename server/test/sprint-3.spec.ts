@@ -26,7 +26,7 @@ integration('Sprint 3 client portal', () => {
   const contact = () => {
     const email = `${randomUUID()}@example.test`;
     emails.push(email);
-    return { firstName: 'Test', lastName: 'Client', phone: '0700000000', email };
+    return { firstName: 'Test', lastName: 'Client', phone: '+40700000000', email };
   };
 
   beforeAll(async () => {
@@ -114,6 +114,13 @@ integration('Sprint 3 client portal', () => {
     await api().get('/api/client/account').expect(401);
     await client.post('/api/client/logout').expect(200);
     await client.get('/api/client/account').expect(401);
+  });
+
+  it('rejects non-Romanian phone formats for client registration and waitlist enrollment', async () => {
+    const details = contact();
+    await api().post('/api/client/register').send({ ...details, phone: '0743018896', password }).expect(400);
+    await api().post('/api/waitlist').send({ ...details, phone: '+40123456789',
+      serviceId, specialistId, date: '2097-01-30', window: 'MORNING' }).expect(400);
   });
 
   it('blocks online changes within 24 hours, including guest token access', async () => {

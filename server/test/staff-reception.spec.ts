@@ -213,9 +213,13 @@ integration('Sprint 4 staff and reception', () => {
 
   it('lets Ioana book directly with a name and phone', async () => {
     const admin = await login('ioana@admin.com');
-    const booked = await admin.post('/api/staff/reception/appointments').set('Origin', origin).send({
+    await admin.post('/api/staff/reception/appointments').set('Origin', origin).send({
       specialistId: ana.id, serviceId: makeup, slotUtcMs: Date.parse('2098-04-15T10:00Z'),
       firstName: 'Test', lastName: 'Recepție', phone: '0700000001',
+    }).expect(400);
+    const booked = await admin.post('/api/staff/reception/appointments').set('Origin', origin).send({
+      specialistId: ana.id, serviceId: makeup, slotUtcMs: Date.parse('2098-04-15T10:00Z'),
+      firstName: 'Test', lastName: 'Recepție', phone: '+40743018896',
     }).expect(201);
     created.push(booked.body.id);
     expect(booked.body.status).toBe('CONFIRMED');

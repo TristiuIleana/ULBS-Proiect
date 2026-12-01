@@ -25,12 +25,19 @@ test('selects the account type and submits only the corresponding form', async (
   await register.click();
   await page.getByLabel('Prenume', { exact: true }).fill('Test');
   await page.getByLabel('Nume', { exact: true }).fill('Client');
-  await page.getByLabel('Telefon', { exact: true }).fill('0700000000');
+  const phone = page.getByLabel('Telefon', { exact: true });
+  await expect(page.getByText('🇷🇴 +40')).toBeVisible();
+  await phone.fill('074301889');
+  await page.getByRole('button', { name: 'Creează cont', exact: true }).click();
+  await expect(page.getByText('Introdu un număr valid: 9 cifre după +40, începând cu 2, 3 sau 7.', { exact: true })).toBeVisible();
+  await phone.fill('0743018896');
+  await expect(phone).toHaveValue('743018896');
   await page.getByLabel('E-mail', { exact: true }).fill('client@example.test');
   await page.getByLabel('Parolă').fill('parola-de-test');
   const registration = page.waitForRequest('**/api/client/register');
   await page.getByRole('button', { name: 'Creează cont', exact: true }).click();
   expect((await registration).method()).toBe('POST');
+  expect((await registration).postDataJSON()).toMatchObject({ phone: '+40743018896' });
   await expect(page.getByRole('status')).toContainText('Ți-am trimis un e-mail');
 
   await client.press('ArrowRight');

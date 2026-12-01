@@ -100,7 +100,7 @@ test('manages a service and converts its Waitlist offer from reception', async (
     const query = { serviceId, specialistId, date };
     const availability = await page.request.get('/api/availability', { params: query });
     const { slots: [slot] } = await availability.json();
-    const contact = { firstName: 'Clientă', lastName: 'Waitlist', phone: '0700000000',
+    const contact = { firstName: 'Clientă', lastName: 'Waitlist', phone: '+40743018896',
       email: `${randomUUID()}@example.test` };
     const appointment = await page.request.post('/api/staff/reception/appointments', {
       headers: origin, data: { serviceId, specialistId, slotUtcMs: slot.utcMs, ...contact, lastName: 'Vizită inițială' },
@@ -125,7 +125,7 @@ test('manages a service and converts its Waitlist offer from reception', async (
       const prefilled = await openFullDay(profilePage);
       await expect(prefilled.getByLabel('Prenume')).toHaveValue(contact.firstName);
       await expect(prefilled.getByLabel('Nume', { exact: true })).toHaveValue(contact.lastName);
-      await expect(prefilled.getByLabel('Telefon')).toHaveValue(contact.phone);
+      await expect(prefilled.getByLabel('Telefon')).toHaveValue('743018896');
       await expect(prefilled.getByLabel('E-mail')).toHaveValue(contact.email);
     } finally {
       await profilePage.close();

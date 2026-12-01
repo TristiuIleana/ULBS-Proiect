@@ -68,7 +68,7 @@ integration('Public guest bookings with PostgreSQL and Mailpit', () => {
       slotUtcMs: Date.parse(start),
       firstName: 'Test',
       lastName: 'Vizitatoare',
-      phone: '+40 700 000 000',
+      phone: '+40700000000',
       email: `${randomUUID()}@example.test`,
     };
   }
@@ -268,7 +268,8 @@ integration('Public guest bookings with PostgreSQL and Mailpit', () => {
   it('rejects malformed contacts, mismatched categories and unavailable times without saving or sending mail', async () => {
     const payload = guestBooking('2099-01-15T07:00:00Z');
     for (const invalid of [
-      { firstName: '   ' }, { lastName: 123 }, { phone: 'abc' }, { email: 'invalid' },
+      { firstName: '   ' }, { lastName: 123 }, { phone: 'abc' }, { phone: '0700000000' },
+      { phone: '+40123456789' }, { phone: '+4074301889' }, { phone: '+407430188960' }, { email: 'invalid' },
       { slotUtcMs: '2099-01-15' }, { specialistId: makeupId },
     ]) {
       expect((await book({ ...payload, ...invalid })).status).toBe(400);
