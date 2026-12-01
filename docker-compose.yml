@@ -22,8 +22,8 @@ services:
     container_name: beauty-studio-mailpit
     restart: unless-stopped
     ports:
-      - "11025:1025" # SMTP
-      - "18025:8025" # Web UI
+      - "11025:1025"
+      - "18025:8025"
 
   server:
     build:
@@ -38,9 +38,13 @@ services:
       NODE_ENV: development
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-beautystudio}:${POSTGRES_PASSWORD:-beautystudio_secret}@postgres:5432/${POSTGRES_DB:-beautystudio_db}?schema=public
-      SMTP_HOST: mailpit
-      SMTP_PORT: 1025
-      PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:17173}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: '"Beauty Studio" <no-reply@beautystudio.local>'
+      PUBLIC_WEB_ORIGIN: https://register-stalemate-compactly.ngrok-free.dev
       BOOKING_CHANGE_NOTICE_HOURS: ${BOOKING_CHANGE_NOTICE_HOURS:-24}
       TZ: UTC
     ports:
