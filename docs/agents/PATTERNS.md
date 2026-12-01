@@ -17,6 +17,7 @@
 - PATTERN-009 · Citește împreună listele legate de aceeași tranzacție · candidate
 - PATTERN-010 · Păstrează istoricul la rerularea datelor demonstrative · candidate
 - PATTERN-011 · Leagă un feed privat de abonare de titularul personalului · candidate
+- PATTERN-012 · Serializează mutările de program prin lock-ul specialistei · candidate
 
 ---
 
@@ -126,3 +127,13 @@
 - **Example:** [StaffCalendarSubscriptionService](../../server/src/modules/appointments/staff-calendar-subscription.service.ts)
 - **Why:** URL-ul permite citirea feed-ului, iar regenerarea revocă imediat accesul vechi fără a schimba sesiunea personalului.
 - **Source:** Implementarea D-017 · confidence high
+
+---
+
+## PATTERN-012 · Serializează mutările de program prin lock-ul specialistei
+- **Status:** candidate
+- **Use when:** O excepție de program sau o blocare manuală schimbă disponibilitatea de rezervare.
+- **How:** Ia același lock PostgreSQL al specialistei ca fluxurile de rezervare, verifică programările active și persistă schimbarea în aceeași tranzacție. Verificările de slot includ blocările manuale ca intervale ocupate pentru toate etapele serviciului.
+- **Example:** [StaffSchedulesService](../../server/src/modules/staff-access/staff-schedules.controller.ts) și [AvailabilityService](../../server/src/modules/availability/availability.service.ts)
+- **Why:** O rezervare concurentă nu poate intra între validarea și scrierea unei modificări a programului.
+- **Source:** Implementarea programelor personalului · confidence high

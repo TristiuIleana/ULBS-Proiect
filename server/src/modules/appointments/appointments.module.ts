@@ -16,14 +16,15 @@ import { StaffCalendarService } from './staff-calendar.service';
 import { StaffCalendarSubscriptionService } from './staff-calendar-subscription.service';
 import { StaffReportsController } from '../staff-access/staff-reports.controller';
 import { StaffServicesController } from '../staff-access/staff-services.controller';
+import { StaffSchedulesController, StaffSchedulesService } from '../staff-access/staff-schedules.controller';
 
 @Module({
   imports: [AvailabilityModule, ClientAccessModule, StaffAccessModule],
   controllers: [PublicBookingsController, AppointmentManagementController, AdminAppointmentsController,
     WaitlistController, EmployeeCalendarController, ReceptionCalendarController, PublicCalendarSubscriptionController,
-    StaffCalendarSubscriptionController, StaffReportsController, StaffServicesController],
+    StaffCalendarSubscriptionController, StaffReportsController, StaffServicesController, StaffSchedulesController],
   providers: [AppointmentsService, AppointmentManagementService, BookingConfirmationService, WaitlistService,
-    NotificationJobsService, StaffCalendarService, StaffCalendarSubscriptionService],
+    NotificationJobsService, StaffCalendarService, StaffCalendarSubscriptionService, StaffSchedulesService],
   exports: [AppointmentsService],
 })
 export class AppointmentsModule {}

@@ -89,6 +89,7 @@ export interface ManagedBooking extends Omit<Confirmation, 'status' | 'emailStat
   specialistId: string;
   status: BookingStatus;
   canManage: boolean;
+  minimumChangeNoticeHours: number;
   isFullDay: boolean;
   date: string;
   category: Category;

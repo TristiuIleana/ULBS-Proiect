@@ -132,7 +132,7 @@ export function ManageBookingPage() {
         {isActive && <div className={`day-banner ${booking.canManage ? 'available' : 'warning'}`}>
           <span aria-hidden="true">{booking.canManage ? '📅' : '⚠️'}</span>
           <div><strong>{booking.isFullDay ? 'Zi Full' : 'Politica de anulare și reprogramare'}</strong>
-            <p>{booking.canManage ? 'Poți anula sau reprograma gratuit cu cel puțin 24 de ore înainte.' :
+            <p>{booking.canManage ? `Poți anula sau reprograma gratuit cu cel puțin ${booking.minimumChangeNoticeHours} de ore înainte.` :
               <>Modificarea nu mai este permisă online. Contactează salonul la <a className="text-link" href={phone.href}>{phone.display}</a>.</>}</p>
           </div>
         </div>}

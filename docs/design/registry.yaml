@@ -97,7 +97,7 @@ designs:
 
   - id: DS-adm-calendar
     name: Calendar Recepție Multi-Angajat
-    description: Calendarul Ioanei pe zi și săptămână, cu data lângă selector și buton cu dată scurtă pentru revenire la ziua curentă, ambele specialiste, gestiune prin Recepție, finalizare automată și corectarea neprezentărilor în aceeași zi, Zi Full, Waitlist, export iCalendar și URL privat de abonare.
+    description: Calendarul Ioanei pe zi și săptămână, cu data lângă selector și buton cu dată scurtă pentru revenire la ziua curentă, ambele specialiste, gestiune prin Recepție, blocări manuale de interval, finalizare automată, Zi Full, Waitlist și iCalendar.
     kind: screen
     source: frontend/src/pages/admin/ReceptionCalendarPage.tsx
     screenshots: [screens/DS-adm-calendar.light.png, screens/DS-adm-calendar.dark.png, screens/DS-adm-calendar.light.mobile.png, screens/DS-adm-calendar.dark.mobile.png, screens/DS-adm-calendar-subscription.light.png, screens/DS-adm-calendar-subscription.dark.png, screens/DS-adm-calendar-subscription.dark.mobile.png]
@@ -127,13 +127,13 @@ designs:
     status: implemented
 
   - id: DS-adm-staff
-    name: Gestiune Angajați & Orare de Lucru
-    description: Administrare profiluri specialiste, orar săptămânal pe zile, excepții / concedii / zile libere și generare link privat de abonare iCal.
+    name: Program personal
+    description: Orarul săptămânal aprobat pentru fiecare specialistă și excepții pe intervale de date pentru zile libere, concedii și program scurt.
     kind: screen
-    source: frontend/src/pages/admin/StaffManagementPage.tsx
-    screenshots: [screens/DS-adm-staff.light.png, screens/DS-adm-staff.dark.png]
-    design_ref: none
-    status: proposed
+    source: frontend/src/pages/admin/StaffSchedulePage.tsx
+    screenshots: [screens/DS-adm-staff.light.png, screens/DS-adm-staff.dark.png, screens/DS-adm-staff.light.mobile.png, screens/DS-adm-staff.dark.mobile.png]
+    design_ref: mocks/DS-adm-staff-schedule.html
+    status: implemented
 
   - id: DS-adm-peak-days
     name: Configurare Zile Aglomerate (Zile Full)

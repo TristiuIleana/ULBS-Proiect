@@ -27,6 +27,7 @@ All server-side services and backends run inside Docker containers.
 5. Staff access uses a dedicated PostgreSQL session and verifies the fixed identity and its scope on each request. The reception controller applies the Admin guard, while the employee controller derives the specialist from the session. The calendar export uses the same date bounds and specialist scope as the calendar. A separate per-staff bearer token serves an iCalendar feed with future confirmed and recently auto-completed visits; only the authenticated staff session can read or rotate its subscription URL. The Waitlist dialog reads active requests and cancelled appointments for the selected day and specialist in a single repeatable-read transaction.
 6. The Services and Reports APIs use the same Admin guard. Catalog changes that affect scheduling use the specialist lock shared with reservations. Reports aggregate persisted appointment amounts and outcomes for a civil date range in Europe/Bucharest. The browser uses the same filtered data for the report, CSV and printable PDF.
 7. A periodic job and staff calendar and report reads use the same synchronization to complete ended confirmed appointments. Each transition updates the appointment, stages and loyalty under the specialist lock. Authorized staff can correct an automatic completion to NO_SHOW on the local end date.
+8. Admin reads the weekly specialist rota and manages date-range exceptions from `/staff/program-personal`. Reception creates and removes UTC-backed manual time blocks. Both operations share the specialist lock with booking transactions; availability treats a manual block as occupied across every service stage. Public cancellation and rescheduling use `BOOKING_CHANGE_NOTICE_HOURS` (default 24), while Zi Full remains an independent block.
 
 ## State and storage
 | What | Where | Owner | Notes |
@@ -37,6 +38,7 @@ All server-side services and backends run inside Docker containers.
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
 | Environment variables | `.env` / `docker-compose.yml` | Server containers | Sensitive secrets never committed |
+| `BOOKING_CHANGE_NOTICE_HOURS` | `.env` / `docker-compose.yml` | Appointment management | Integer from 0 to 720; default 24, invalid input falls back to 24 |
 
 ## Build, deploy, runtime
 Runs via Docker and Docker Compose. Refer to AGENTS.md section 2.

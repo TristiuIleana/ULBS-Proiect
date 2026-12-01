@@ -65,7 +65,7 @@ export class StaffCalendarService {
     const scope = { in: specialists.map(specialist => specialist.id) };
     const now = Date.now();
     await this.appointments.synchronizeCompletions(now);
-    const [rows, fullDays] = await Promise.all([
+    const [rows, fullDays, timeBlocks] = await Promise.all([
       this.db.appointment.findMany({
         where: { specialistId: scope, startTime: { lt: end }, endTime: { gt: start } },
         select: bookingSelect, orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
@@ -74,8 +74,10 @@ export class StaffCalendarService {
         where: { specialistId: scope, date: { gte: first, lt: last }, isFullDayPolicy: true },
         select: { specialistId: true, date: true },
       }),
+      this.db.staffTimeBlock.findMany({ where: { specialistId: scope, startTime: { lt: end }, endTime: { gt: start } },
+        include: { specialist: { select: { firstName: true } } }, orderBy: { startTime: 'asc' } }),
     ]);
-    return { specialists, appointments: rows.map(row => bookingView(row, now)), fullDays };
+    return { specialists, appointments: rows.map(row => bookingView(row, now)), fullDays, timeBlocks };
   }
 
   async detail(id: string, specialistId?: string) {

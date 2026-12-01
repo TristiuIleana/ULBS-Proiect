@@ -57,6 +57,7 @@ model User {
 
   schedules              SpecialistSchedule[]
   overrides              ScheduleOverride[]
+  timeBlocks             StaffTimeBlock[]
   clientAppointments     Appointment[]        @relation("ClientAppointments")
   specialistAppointments Appointment[]        @relation("SpecialistAppointments")
   waitlistEntries        WaitlistEntry[]
@@ -162,6 +163,20 @@ model ScheduleOverride {
 
   @@unique([specialistId, date])
   @@map("schedule_overrides")
+}
+
+model StaffTimeBlock {
+  id           String   @id @default(uuid()) @db.Uuid
+  specialistId String   @map("specialist_id") @db.Uuid
+  startTime    DateTime @map("start_time") @db.Timestamptz()
+  endTime      DateTime @map("end_time") @db.Timestamptz()
+  reason       String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  specialist User @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+
+  @@index([specialistId, startTime, endTime])
+  @@map("staff_time_blocks")
 }
 
 model Appointment {

@@ -9,8 +9,8 @@ import { AppointmentsService, lockSpecialist, savedStageTemplates, summaryRelati
 import { bookingResendToken, BookingConfirmationService } from './booking-confirmation.service';
 import { confirmationExpiredMessage, confirmationExpiredReason, pendingConfirmationExpired } from './confirmation-deadline';
 import { canMarkNoShow } from './appointment-attendance';
+import { bookingChangeNoticeHours } from './appointment-policy';
 
-const dayMs = 24 * 60 * 60_000;
 type Access = { token: string } | { id: string; clientId?: string; specialistId?: string };
 type Action = 'cancel' | 'reschedule' | 'complete' | 'no-show';
 
@@ -26,6 +26,7 @@ export class AppointmentManagementService {
   }
 
   private async canManage(tx: Prisma.TransactionClient, booking: Appointment, now = Date.now()) {
+    const minimumChangeNoticeHours = bookingChangeNoticeHours();
     const date = this.availability.toLocalIso(booking.startTime.getTime()).slice(0, 10);
     const day = await tx.scheduleOverride.findUnique({
       where: { specialistId_date: { specialistId: booking.specialistId, date } }, select: { isFullDayPolicy: true },
@@ -34,7 +35,8 @@ export class AppointmentManagementService {
     return {
       isFullDay, date,
       canManage: activeAppointmentStatuses.includes(booking.status) && !pendingConfirmationExpired(booking, now) &&
-        !isFullDay && booking.startTime.getTime() - now >= dayMs,
+        !isFullDay && booking.startTime.getTime() - now >= minimumChangeNoticeHours * 60 * 60_000,
+      minimumChangeNoticeHours,
     };
   }
 
@@ -46,7 +48,7 @@ export class AppointmentManagementService {
     if (!booking) throw new NotFoundException('Programarea nu este disponibilă.');
     const now = Date.now();
     const status = pendingConfirmationExpired(booking, now) ? 'CANCELLED' : booking.status;
-    const { canManage, isFullDay, date } = await this.canManage(this.db, booking, now);
+    const { canManage, isFullDay, date, minimumChangeNoticeHours } = await this.canManage(this.db, booking, now);
     return {
       id: booking.id, serviceId: booking.serviceId, specialistId: booking.specialistId,
       serviceName: booking.service.name, specialistName: booking.specialist.firstName, status,
@@ -58,7 +60,7 @@ export class AppointmentManagementService {
       startsAtLocal: this.availability.toLocalIso(booking.startTime.getTime()),
       endsAtLocal: this.availability.toLocalIso(booking.endTime.getTime()),
       totalPriceRon: booking.totalPriceRon, loyaltyDiscountRon: booking.loyaltyDiscountRon,
-      canManage, isFullDay, date,
+      canManage, isFullDay, date, minimumChangeNoticeHours,
     };
   }
 
@@ -195,7 +197,7 @@ export class AppointmentManagementService {
           await tx.appointmentStage.updateMany({ where: { appointmentId: booking.id }, data: { status: 'NO_SHOW' } });
         }
       } else {
-        const lateCancellation = booking.startTime.getTime() - Date.now() < dayMs;
+        const lateCancellation = booking.startTime.getTime() - Date.now() < bookingChangeNoticeHours() * 60 * 60_000;
         await tx.appointment.update({ where: { id: booking.id }, data: { status: targetStatus, lateCancellation } });
         await tx.appointmentStage.updateMany({ where: { appointmentId: booking.id }, data: { status: targetStatus } });
         if (lateCancellation && client) {

@@ -21,6 +21,8 @@ const ReportsPage = lazy(() => import('./pages/admin/ReportsPage')
   .then(module => ({ default: module.ReportsPage })));
 const ServicesManagementPage = lazy(() => import('./pages/admin/ServicesManagementPage')
   .then(module => ({ default: module.ServicesManagementPage })));
+const StaffSchedulePage = lazy(() => import('./pages/admin/StaffSchedulePage')
+  .then(module => ({ default: module.StaffSchedulePage })));
 
 function StaffArea({ path }: { path: StaffRoute }) {
   const [staff, setStaff] = useState<Staff | null>(null);
@@ -69,6 +71,7 @@ function StaffArea({ path }: { path: StaffRoute }) {
     {staff && <Suspense fallback={<p className="staff-nav" role="status">Se încarcă…</p>}>
       {path === '/staff/receptie' ? <ReceptionCalendarPage staff={staff} /> :
         path === '/staff/servicii' ? <ServicesManagementPage /> :
+        path === '/staff/program-personal' ? <StaffSchedulePage /> :
         path === '/staff/rapoarte' ? <ReportsPage /> : <EmployeeCalendarPage staff={staff} />}
     </Suspense>}
   </>;

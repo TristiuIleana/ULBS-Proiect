@@ -11,7 +11,7 @@
 - D-002 · Application stack NestJS PostgreSQL React in Docker
 - D-003 · Visual identity and design tokens
 - D-004 · Salon schedule, split interleaving, waitlist locking and Mailpit
-- D-006 · Gestiunea și blocarea rezervării online
+- D-018 · Prag configurabil pentru modificarea rezervărilor
 - D-007 · Waitlist fără cont și asocierea prin e-mail
 - D-009 · Fereastra și idempotența reminderelor
 - D-010 · Blocarea slotului și confirmarea programării prin e-mail
@@ -79,13 +79,13 @@
 
 ---
 
-## D-006 · Gestiunea și blocarea rezervării online
+## D-018 · Prag configurabil pentru modificarea rezervărilor
 - **Status:** approved
-- **Date:** 2026-11-26
-- **Confirmed:** 2026-11-26
-- **Rule:** Anularea și reprogramarea online sunt gratuite în zile normale cu cel puțin 24 h înainte. Ambele sunt blocate sub 24 h sau în orice Zi Full, cu mesaj de contactare a salonului. O anulare târzie înregistrată adaugă o marcare. La trei marcări rezervarea online se blochează până la resetarea lor de către Admin.
-- **Why:** Aplică politica salonului în gestiune și rezervare.
-- **Evidence:** Confirmarea planului Sprintului 3, Q-006.
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** Pragul minim pentru anularea și reprogramarea online este configurat prin `BOOKING_CHANGE_NOTICE_HOURS`, implicit 24 de ore. Politica Zi Full și limita de trei marcări înainte de blocarea rezervărilor online rămân neschimbate.
+- **Why:** Permite salonului să ajusteze fereastra de modificare fără o schimbare de cod, păstrând comportamentul aprobat implicit.
+- **Evidence:** Confirmarea utilizatorului: „Da, prag 24 h configurabil prin env (Recommended)”.
 - **Source:** user · confidence high
 
 ---

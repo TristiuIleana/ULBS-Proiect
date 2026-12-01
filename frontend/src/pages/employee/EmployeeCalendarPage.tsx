@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import roLocale from '@fullcalendar/core/locales/ro';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import luxonPlugin from '@fullcalendar/luxon3';
 import { fetchCalendar, calendarUrl, dayLabel, shiftDate, staffError, studioDate, studioTime, studioZone,
   fetchIcalSubscription, regenerateIcalSubscription, visitAction, visitLabels, type Appointment, type Staff,
-  type StaffCalendar, type StaffSpecialist, type View } from '../../staff-api';
+  createTimeBlock, deleteTimeBlock, type StaffCalendar, type StaffSpecialist, type View } from '../../staff-api';
 import { StaffDialog } from '../../components/staff/StaffDialog';
 import { DeskBookingForm } from '../admin/DeskBookingForm';
 import { WaitlistManagementPage } from '../admin/WaitlistManagementPage';
 
-type Dialog = { type: 'detail' | 'move'; appointment: Appointment } | { type: 'create' | 'waitlist' | 'ical' };
+type Dialog = { type: 'detail' | 'move'; appointment: Appointment } | { type: 'create' | 'waitlist' | 'ical' | 'block' };
 const plugins = [timeGridPlugin, luxonPlugin];
 const calendarDateFormat = new Intl.DateTimeFormat('ro-RO', {
   timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
@@ -118,6 +118,13 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
     }
   }
 
+  async function removeTimeBlock(id: string) {
+    setPending(true); setError(''); setNotice('');
+    try { await deleteTimeBlock(id); setNotice('Blocarea a fost ștearsă.'); setRevision(value => value + 1); }
+    catch (failure) { setError(staffError(failure)); }
+    finally { setPending(false); }
+  }
+
   async function copySubscriptionUrl() {
     setSubscriptionNotice('');
     try {
@@ -197,6 +204,7 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
           </label>}
         </div>
         <div className="staff-controls">
+          {reception && <button className="secondary-button" onClick={() => open({ type: 'block' })}>Blochează interval</button>}
           {reception && <button className="secondary-button" onClick={() => open({ type: 'waitlist' })}>Waitlist</button>}
           <button className="secondary-button" onClick={() => open({ type: 'ical' })}>Abonare iCal</button>
           {calendar?.appointments.some(row => row.status === 'CONFIRMED')
@@ -218,6 +226,11 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
           return <section key={person.id} className="staff-lane" aria-label={`Agenda ${person.firstName}`}>
             <h2>{reception ? person.firstName : dayLabel(date)}</h2>
             {rows.length === 0 && <p className="staff-empty">Nicio programare în perioada selectată.</p>}
+            {(calendar.timeBlocks ?? []).filter(block => block.specialistId === person.id).map(block => <article className="staff-visit staff-time-block" key={block.id}>
+              <span className="staff-visit-time">{dayLabel(studioDate(new Date(block.startTime)))} · {studioTime(block.startTime)}–{studioTime(block.endTime)}</span>
+              <strong>Interval blocat</strong><span>{block.reason}</span>
+              {reception && <button className="secondary-button" disabled={pending} onClick={() => void removeTimeBlock(block.id)}>Șterge blocarea</button>}
+            </article>)}
             {view === 'week' ? <FullCalendar key={date} plugins={plugins} locale={roLocale} timeZone={studioZone}
               initialDate={date} initialView="timeGridWeek" firstDay={1} headerToolbar={false} allDaySlot={false}
               slotMinTime="09:00:00" slotMaxTime="19:00:00" height="auto" eventMinHeight={34}
@@ -242,6 +255,15 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
     </section>
     {dialog?.type === 'waitlist' && <StaffDialog title="Waitlist" wide onClose={() => open(null)}>
       <WaitlistManagementPage query={query} refreshCalendar={() => setRevision(value => value + 1)} />
+    </StaffDialog>}
+    {dialog?.type === 'block' && <StaffDialog title="Blochează interval" onClose={() => open(null)}>
+      <TimeBlockForm specialists={specialists} specialistId={specialistId} date={date} busy={pending} error={dialogError}
+        onSave={async draft => {
+          setPending(true); setDialogError('');
+          try { await createTimeBlock(draft); saved('Intervalul a fost blocat.'); }
+          catch (failure) { setDialogError(staffError(failure)); }
+          finally { setPending(false); }
+        }} />
     </StaffDialog>}
     {dialog?.type === 'ical' && <StaffDialog title="Abonare iCal" onClose={() => open(null)}>
       <p>Folosește acest URL în Google Calendar sau Outlook la abonarea la un calendar web. Conține programările viitoare și vizitele finalizate recent din agenda ta.</p>
@@ -287,4 +309,32 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
       </div>
     </StaffDialog>}
   </main>;
+}
+
+function TimeBlockForm({ specialists, specialistId, date, busy, error, onSave }: {
+  specialists: StaffSpecialist[]; specialistId: string; date: string; busy: boolean; error: string;
+  onSave: (draft: { specialistId: string; date: string; startTime: string; endTime: string; reason: string }) => Promise<void>;
+}) {
+  const [person, setPerson] = useState(specialistId || specialists[0]?.id || '');
+  const [day, setDay] = useState(date);
+  const [startTime, setStart] = useState('12:00');
+  const [endTime, setEnd] = useState('13:00');
+  const [reason, setReason] = useState('');
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void onSave({ specialistId: person, date: day, startTime, endTime, reason });
+  }
+  return <form className="staff-form" onSubmit={submit}>
+    <label className="field">Specialistă<select aria-label="Specialistă pentru blocare" value={person} onChange={event => setPerson(event.target.value)}>
+      {specialists.map(item => <option key={item.id} value={item.id}>{item.firstName}</option>)}
+    </select></label>
+    <label className="field">Data<input type="date" required value={day} onChange={event => setDay(event.target.value)} /></label>
+    <div className="staff-fields">
+      <label className="field">De la<input aria-label="Ora de început a blocării" type="time" required value={startTime} onChange={event => setStart(event.target.value)} /></label>
+      <label className="field">Până la<input aria-label="Ora de sfârșit a blocării" type="time" required value={endTime} onChange={event => setEnd(event.target.value)} /></label>
+    </div>
+    <label className="field">Motiv<input maxLength={160} value={reason} onChange={event => setReason(event.target.value)} placeholder="Ex. pauză" /></label>
+    {error && <p role="alert" className="staff-error">{error}</p>}
+    <button className="primary-button" disabled={busy || !person || startTime >= endTime}>Blochează interval</button>
+  </form>;
 }

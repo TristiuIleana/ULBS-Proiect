@@ -2,6 +2,7 @@
 export interface BusyInterval {
   startMs: number;
   endMs: number;
+  blocksAllStages?: boolean;
 }
 
 /** Definition of one stage used by the algorithm (derived from ServiceStage). */

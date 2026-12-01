@@ -147,7 +147,7 @@ export class AvailabilityService {
   ): Promise<BusyInterval[]> {
     const range = { startTime: { lt: new Date(shift.endMs) }, endTime: { gt: new Date(shift.startMs) } };
     const select = { startTime: true, endTime: true } as const;
-    const [booked, held] = await Promise.all([
+    const [booked, held, blocks] = await Promise.all([
       db.appointmentStage.findMany({
         where: {
           ...range, specialistId, isBusy: true, status: { in: activeAppointmentStatuses },
@@ -166,10 +166,11 @@ export class AvailabilityService {
         },
         select,
       }),
+      db.staffTimeBlock.findMany({ where: { ...range, specialistId }, select }),
     ]);
     return [...booked, ...held].map(stage => ({
       startMs: stage.startTime.getTime(), endMs: stage.endTime.getTime(),
-    }));
+    })).concat(blocks.map(block => ({ startMs: block.startTime.getTime(), endMs: block.endTime.getTime(), blocksAllStages: true })));
   }
 
   /**
@@ -186,8 +187,9 @@ export class AvailabilityService {
       const stageStart = cursor;
       const stageEnd = cursor + stage.durationMinutes * 60_000;
 
-      if (stage.isBusy) {
+      {
         for (const busy of busyIntervals) {
+          if (!stage.isBusy && !busy.blocksAllStages) continue;
           // Half-open overlap: max(start1,start2) < min(end1,end2)
           if (Math.max(stageStart, busy.startMs) < Math.min(stageEnd, busy.endMs)) {
             return false;

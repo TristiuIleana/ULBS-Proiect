@@ -2,6 +2,7 @@ export const staffRoutes = {
   '/staff/agenda': 'Agenda mea',
   '/staff/receptie': 'Recepție',
   '/staff/servicii': 'Servicii',
+  '/staff/program-personal': 'Program personal',
   '/staff/rapoarte': 'Rapoarte',
 } as const;
 

@@ -11,6 +11,7 @@
 - D-005 · Client loyalty program with automatic recurring discount · _superseded-by D-008_
 - D-008 · Alocarea Fidelizării și operațiile Admin · _superseded-by D-011_
 - D-011 · Fidelizare și marcarea vizitelor după rol · _superseded-by D-015_
+- D-006 · Gestiunea și blocarea rezervării online · _superseded-by D-018_
 
 ---
 
@@ -41,6 +42,17 @@
 - **Rule:** Serverul calculează Fidelizarea pe baza vizitelor COMPLETED din întregul studio. Alocă reducerea de 10% la fiecare a cincea vizită, primei programări eligibile în ordine cronologică, persistă prețul și recalculează la anularea unei programări anterioare. Contul clientei afișează progresul și reducerile. Ioana poate marca vizitele oricărei specialiste. Ana poate marca exclusiv vizitele proprii. Trecerea la COMPLETED sau NO_SHOW este permisă din CONFIRMED după ora de sfârșit. NO_SHOW nu adaugă marcări de anulare și nu declanșează Waitlist. Deblocarea clientelor cu resetarea marcărilor rămâne operație Admin.
 - **Why:** Permite operarea agendei proprii și administrarea salonului, păstrând calculul comun al Fidelizării.
 - **Evidence:** Q-012 și cererea de ajustare a drepturilor înainte de buildul Sprintului 4.
+- **Source:** user · confidence high
+
+---
+
+## D-006 · Gestiunea și blocarea rezervării online
+- **Status:** superseded-by D-018
+- **Date:** 2026-11-26
+- **Confirmed:** 2026-11-26
+- **Rule:** Anularea și reprogramarea online sunt gratuite în zile normale cu cel puțin 24 h înainte. Ambele sunt blocate sub 24 h sau în orice Zi Full, cu mesaj de contactare a salonului. O anulare târzie înregistrată adaugă o marcare. La trei marcări rezervarea online se blochează până la resetarea lor de către Admin.
+- **Why:** Aplică politica salonului în gestiune și rezervare.
+- **Evidence:** Confirmarea planului Sprintului 3, Q-006.
 - **Source:** user · confidence high
 
 ---

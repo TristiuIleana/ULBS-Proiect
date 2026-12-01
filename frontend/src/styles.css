@@ -16,6 +16,10 @@
 .staff-form, .staff-workspace, .staff-lane { display: grid; align-content: start; gap: 12px; min-width: 0; }
 .staff-fields, .staff-columns { display: grid; gap: 16px; min-width: 0; }
 .staff-fields, .staff-columns-combined { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.staff-schedule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.staff-schedule-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--subtle); }
+.staff-schedule-row span { color: var(--secondary); font-variant-numeric: tabular-nums; }
+.staff-time-block { border-inline-start: 4px solid var(--warning); }
 .staff-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .staff-controls [aria-pressed="true"], .staff-nav [aria-current="page"] { background: var(--subtle); border-color: var(--accent); }
 .staff-download { display: inline-flex; align-items: center; }
@@ -64,6 +68,7 @@
 .report-table :is(th, td) { border-bottom: 1px solid var(--border); padding: 8px 4px; text-align: end; overflow-wrap: anywhere; }
 .report-table th:first-child { width: 40%; text-align: start; }
 @media (max-width: 700px) {
+  .staff-schedule-grid { grid-template-columns: minmax(0, 1fr); }
   .report-kpis { grid-template-columns: minmax(0, 1fr); }
   .report-table :is(th, td) { font-size: 12px; }
   .report-table th:first-child { width: 35%; }

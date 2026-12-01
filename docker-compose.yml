@@ -41,6 +41,7 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:17173}
+      BOOKING_CHANGE_NOTICE_HOURS: ${BOOKING_CHANGE_NOTICE_HOURS:-24}
       TZ: UTC
     ports:
       - "13000:3000"
