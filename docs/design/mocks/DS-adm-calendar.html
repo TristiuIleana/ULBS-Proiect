@@ -710,6 +710,10 @@
       font-size: 13px;
       font-family: inherit;
     }
+    .ro-phone-modal { display: flex; align-items: center; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-card); }
+    .ro-phone-modal > span { flex: 0 0 auto; padding-inline: 10px 2px; color: var(--text-secondary); white-space: nowrap; }
+    .ro-phone-modal .form-input-modal { flex: 1; min-width: 0; border: 0; background: transparent; }
+    .ro-phone-modal:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 
     /* ----------------------------------------------------
        NOTIFICARE TOAST SUCCES
@@ -1139,7 +1143,7 @@
           </div>
           <div class="form-group-modal">
             <label class="form-label-modal">Telefon *</label>
-            <input type="tel" id="add-phone" class="form-input-modal" placeholder="07xx xxx xxx" required>
+            <div class="ro-phone-modal"><span aria-hidden="true">🇷🇴 +40</span><input type="text" id="add-phone" class="form-input-modal" inputmode="numeric" maxlength="9" pattern="[237][0-9]{8}" placeholder="7XX XXX XXX" required></div>
           </div>
           <div class="form-group-modal">
             <label class="form-label-modal">Domeniu & Serviciu *</label>

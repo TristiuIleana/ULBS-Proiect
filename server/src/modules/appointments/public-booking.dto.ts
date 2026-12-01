@@ -1,9 +1,9 @@
 import { Transform } from 'class-transformer';
 import { IsEmail, IsInt, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
+import { ROMANIAN_PHONE } from '../../common/romanian-phone';
 
 export const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const NAME = /^(?!.*\p{Cc}).*\p{L}.*$/u;
-const PHONE = /^\+?(?=(?:\D*\d){7,15}\D*$)[\d ().-]+$/;
 
 const trimText = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
 
@@ -47,8 +47,8 @@ export class ContactDto {
 
   @Transform(trimText)
   @IsString()
-  @MaxLength(32)
-  @Matches(PHONE)
+  @MaxLength(12)
+  @Matches(ROMANIAN_PHONE)
   phone!: string;
 
   @Transform(trimText)

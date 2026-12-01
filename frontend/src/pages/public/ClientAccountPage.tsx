@@ -5,6 +5,7 @@ import type { Account, AccountBooking } from '../../booking-api';
 import { ContactFields, emptyContact, errorMessage, price, salonTimeZone } from '../../components/public/BookingControls';
 import { StaffLoginForm } from '../../components/staff/StaffLoginForm';
 import { PasswordInput } from '../../components/common/PasswordInput';
+import { toRomanianPhone } from '../../romanian-phone';
 
 const time = new Intl.DateTimeFormat('ro-RO', { timeZone: salonTimeZone, timeStyle: 'short' });
 const day = new Intl.DateTimeFormat('ro-RO', { timeZone: salonTimeZone, day: '2-digit' });
@@ -125,7 +126,7 @@ export function ClientAccountPage() {
     event.preventDefault();
     void action(async () => {
       if (mode === 'register') {
-        await post('/api/client/register', { ...contact, password });
+        await post('/api/client/register', { ...contact, phone: toRomanianPhone(contact.phone), password });
         setMessage('Ți-am trimis un e-mail. Deschide linkul pentru a activa contul și a vedea programările asociate.');
       } else {
         await post('/api/client/login', { email, password });

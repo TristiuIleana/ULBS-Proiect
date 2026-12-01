@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { post } from '../../booking-api';
 import type { Account, BookingDay, Contact, WaitlistWindow } from '../../booking-api';
+import { toRomanianPhone } from '../../romanian-phone';
 import { ContactFields, errorMessage, formatDay } from './BookingControls';
 
 const windows: { value: WaitlistWindow; label: string }[] = [
@@ -35,7 +36,8 @@ export function WaitlistCard({ day, serviceId, specialistId, contact, changeCont
     setPending(true);
     const { firstName, lastName, phone, email } = details;
     try {
-      await post('/api/waitlist', { firstName, lastName, phone, email, serviceId, specialistId, date: day.date, window });
+      await post('/api/waitlist', { firstName, lastName, phone: toRomanianPhone(phone), email,
+        serviceId, specialistId, date: day.date, window });
       setRegisteredEmail(email);
     } catch (error) {
       setError(errorMessage(error, 'Înscrierea nu a putut fi confirmată. Încearcă din nou.'));

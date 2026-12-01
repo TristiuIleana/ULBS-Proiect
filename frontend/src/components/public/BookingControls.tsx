@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, fetchDays, request } from '../../booking-api';
 import type { BookingDay, Contact, GroupCount } from '../../booking-api';
+import { RomanianPhoneField } from '../common/RomanianPhoneField';
 
 export const salonTimeZone = 'Europe/Bucharest';
 export const localDateTime = new Intl.DateTimeFormat('ro-RO', {
@@ -81,8 +82,7 @@ export function ContactFields({ value, change }: { value: Contact; change?: (con
       autoComplete="given-name" maxLength={100} readOnly={!change} required /></label>
     <label className="field">Nume<input name="lastName" value={value.lastName} onChange={event => change?.({ ...value, lastName: event.target.value })}
       autoComplete="family-name" maxLength={100} readOnly={!change} required /></label>
-    <label className="field">Telefon<input name="phone" value={value.phone} onChange={event => change?.({ ...value, phone: event.target.value })}
-      autoComplete="tel" type="tel" maxLength={32} readOnly={!change} required /></label>
+    <RomanianPhoneField value={value.phone} onChange={digits => change?.({ ...value, phone: digits })} readOnly={!change} />
     <label className="field">E-mail<input name="email" value={value.email} onChange={event => change?.({ ...value, email: event.target.value })}
       autoComplete="email" type="email" maxLength={254} readOnly={!change} required /></label>
   </div>;

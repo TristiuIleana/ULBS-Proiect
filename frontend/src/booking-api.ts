@@ -1,3 +1,5 @@
+import { toRomanianPhone } from './romanian-phone';
+
 export type Category = 'BROWS' | 'MAKEUP';
 
 export interface Service {
@@ -133,5 +135,7 @@ export function fetchAccount(signal?: AbortSignal) {
 }
 
 export function createBooking(booking: SlotBooking, contact?: Contact) {
-  return post<Confirmation>(contact ? '/api/bookings' : '/api/bookings/account', { ...booking, ...contact });
+  return post<Confirmation>(contact ? '/api/bookings' : '/api/bookings/account', {
+    ...booking, ...contact, ...(contact ? { phone: toRomanianPhone(contact.phone) } : {}),
+  });
 }

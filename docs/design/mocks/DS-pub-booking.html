@@ -934,6 +934,10 @@
       border-color: var(--primary);
       box-shadow: var(--shadow-focus);
     }
+    .ro-phone { display: flex; align-items: center; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-card); }
+    .ro-phone > span { flex: 0 0 auto; padding-inline: 12px 4px; color: var(--text-secondary); white-space: nowrap; }
+    .ro-phone .form-input { flex: 1; min-width: 0; border: 0; background: transparent; padding-inline: 8px 12px; }
+    .ro-phone:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 
     /* Rezumat Fix / Buton Final */
     .booking-summary-bar {
@@ -1395,7 +1399,7 @@
             <div class="form-grid">
               <label class="form-label">Prenume<input class="form-input" autocomplete="given-name" required></label>
               <label class="form-label">Nume<input class="form-input" autocomplete="family-name" required></label>
-              <label class="form-label">Telefon<input class="form-input" type="tel" autocomplete="tel" required></label>
+              <label class="form-label">Telefon<span class="ro-phone"><span aria-hidden="true">🇷🇴 +40</span><input class="form-input" type="text" inputmode="numeric" autocomplete="tel-national" maxlength="9" pattern="[237][0-9]{8}" placeholder="7XX XXX XXX" required></span></label>
               <label class="form-label">E-mail<input id="waitlist-email" class="form-input" type="email" autocomplete="email" required></label>
             </div>
 
@@ -1457,7 +1461,7 @@
             </div>
             <div>
               <label class="form-label" for="input-client-phone">Telefon *</label>
-              <input type="tel" id="input-client-phone" class="form-input" autocomplete="tel" required>
+              <span class="ro-phone"><span aria-hidden="true">🇷🇴 +40</span><input type="text" id="input-client-phone" class="form-input" inputmode="numeric" autocomplete="tel-national" maxlength="9" pattern="[237][0-9]{8}" placeholder="7XX XXX XXX" required></span>
             </div>
             <div>
               <label class="form-label" for="input-client-email">E-mail *</label>

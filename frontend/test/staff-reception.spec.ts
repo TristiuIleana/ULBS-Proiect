@@ -275,7 +275,19 @@ test('Ioana can create a visit at reception and Ana sees only her own calendar',
         await slot.selectOption({ index: 1 });
         await form.getByLabel('Prenume').fill('Clientă');
         await form.getByLabel('Nume', { exact: true }).fill(lastName);
-        await form.getByLabel('Telefon').fill('0700000000');
+        await form.getByLabel('Telefon').pressSequentially('0743018896');
+        if (screenshots) {
+          const previousSize = page.viewportSize();
+          await page.setViewportSize({ width: 1440, height: 960 });
+          await page.screenshot({ path: join(screenshots, 'DS-adm-calendar.create.light.png'), fullPage: true });
+          await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+          await page.screenshot({ path: join(screenshots, 'DS-adm-calendar.create.dark.png'), fullPage: true });
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.screenshot({ path: join(screenshots, 'DS-adm-calendar.create.dark.mobile.png'), fullPage: true });
+          await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+          await page.screenshot({ path: join(screenshots, 'DS-adm-calendar.create.light.mobile.png'), fullPage: true });
+          if (previousSize) await page.setViewportSize(previousSize);
+        }
         await form.getByRole('button', { name: 'Salvează programarea' }).click();
         await expect(page.getByText('Programarea a fost confirmată.')).toBeVisible();
       }

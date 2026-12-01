@@ -160,7 +160,7 @@ integration('Sprint 5 Admin', () => {
       const startTime = new Date(slot(date)).toISOString();
       const scope = { date, specialistId, serviceId: service.id };
       const board = '/api/staff/reception/waitlist';
-      const contact = { firstName: 'Test', lastName: 'Înscriere', phone: '0700000001',
+      const contact = { firstName: 'Test', lastName: 'Înscriere', phone: '+40700000001',
         email: `${randomUUID()}@example.test` };
       const publicClient = request.agent(app.getHttpServer());
       let clientId: string | null = null;
@@ -173,7 +173,7 @@ integration('Sprint 5 Admin', () => {
         await publicClient.post('/api/client/login').send({ email: contact.email, password }).expect(200);
       }
       const booking = await admin.post('/api/staff/reception/appointments').set('Origin', origin).send({
-        firstName: 'Test', lastName: 'Vizită inițială', phone: '0700000000',
+        firstName: 'Test', lastName: 'Vizită inițială', phone: '+40700000000',
         specialistId, serviceId: service.id, slotUtcMs: slot(date),
       }).expect(201);
       const before = await api().get('/api/availability/days').query(scope).expect(200);

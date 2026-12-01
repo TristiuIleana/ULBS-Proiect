@@ -51,7 +51,7 @@ integration('Waitlist demonstration seed', () => {
       totalPriceRon: service.priceRon, status: 'CONFIRMED', notes: 'Programare existentă',
       guestFirstName: 'Clientă', guestLastName: 'Test existent', guestPhone: '0700000000',
     } });
-    const contact = { firstName: 'Clientă', lastName: 'Test Waitlist', phone: '0700000000',
+    const contact = { firstName: 'Clientă', lastName: 'Test Waitlist', phone: '+40700000000',
       email: `${randomUUID()}@example.test` };
     const appointments = () => db.appointment.findMany({ where: { notes: demo }, orderBy: { id: 'asc' },
       include: { stages: true } });

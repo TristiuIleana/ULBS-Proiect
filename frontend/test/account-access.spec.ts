@@ -6,7 +6,11 @@ const screenshots = process.env.AUTH_SCREENSHOT_DIR;
 
 test('selects the account type and submits only the corresponding form', async ({ page }) => {
   await page.route('**/api/client/account', route => route.fulfill({ status: 401, json: {} }));
-  await page.route('**/api/client/register', route => route.fulfill({ json: {} }));
+  let registrationBody: object | undefined;
+  await page.route('**/api/client/register', route => {
+    registrationBody = route.request().postDataJSON();
+    return route.fulfill({ json: {} });
+  });
   await page.route('**/api/client/login', route => route.fulfill({
     status: 401, json: { message: 'Datele de acces client sunt incorecte.' },
   }));
@@ -26,18 +30,34 @@ test('selects the account type and submits only the corresponding form', async (
   await page.getByLabel('Prenume', { exact: true }).fill('Test');
   await page.getByLabel('Nume', { exact: true }).fill('Client');
   const phone = page.getByLabel('Telefon', { exact: true });
-  await expect(page.getByText('🇷🇴 +40')).toBeVisible();
+  await expect(page.locator('.ro-phone-prefix')).toHaveText('🇷🇴 +40');
+  await expect(phone).toHaveAttribute('inputmode', 'numeric');
+  await expect(phone).toHaveAttribute('maxlength', '9');
+  await page.getByLabel('E-mail', { exact: true }).fill('client@example.test');
+  await page.getByLabel('Parolă').fill('parola-de-test');
   await phone.fill('074301889');
   await page.getByRole('button', { name: 'Creează cont', exact: true }).click();
   await expect(page.getByText('Introdu un număr valid: 9 cifre după +40, începând cu 2, 3 sau 7.', { exact: true })).toBeVisible();
-  await phone.fill('0743018896');
+  expect(registrationBody).toBeUndefined();
+  await phone.fill('');
+  await phone.pressSequentially('40743018896');
   await expect(phone).toHaveValue('743018896');
-  await page.getByLabel('E-mail', { exact: true }).fill('client@example.test');
-  await page.getByLabel('Parolă').fill('parola-de-test');
+  if (screenshots) {
+    mkdirSync(screenshots, { recursive: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.register.light.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod întunecat/ }).click();
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.register.dark.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.register.dark.mobile.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod luminos/ }).click();
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.register.light.mobile.png'), fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
   const registration = page.waitForRequest('**/api/client/register');
   await page.getByRole('button', { name: 'Creează cont', exact: true }).click();
   expect((await registration).method()).toBe('POST');
-  expect((await registration).postDataJSON()).toMatchObject({ phone: '+40743018896' });
+  expect(registrationBody).toMatchObject({ phone: '+40743018896' });
   await expect(page.getByRole('status')).toContainText('Ți-am trimis un e-mail');
 
   await client.press('ArrowRight');

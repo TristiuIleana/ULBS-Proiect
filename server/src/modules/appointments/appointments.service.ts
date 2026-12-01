@@ -9,6 +9,7 @@ import { allocateLoyalty, assertNotBlocked, emailKey, guestProfile, lockClient, 
 import { ContactDto, SlotBookingDto } from './public-booking.dto';
 import { confirmationExpiredReason, pendingConfirmationExpired, pendingPastDeadline } from './confirmation-deadline';
 import { WaitlistService } from '../waitlist/waitlist.service';
+import { assertRomanianPhone } from '../../common/romanian-phone';
 
 export interface BookingRequest {
   specialistId: string;
@@ -186,6 +187,7 @@ export class AppointmentsService {
 
   async reserve(tx: Prisma.TransactionClient, req: BookingInput, sessionClientId?: string, offerId?: string,
     channel: 'public' | 'reception' = 'public') {
+    if ('slotUtcMs' in req && !sessionClientId && !('clientId' in req)) assertRomanianPhone(req.phone);
     if ('slotUtcMs' in req) assertNotPast(req.slotUtcMs);
     const specialist = await lockSpecialist(tx, req.specialistId);
     const { service, stages } = await this.fit(tx, req, specialist?.category, { offerId });

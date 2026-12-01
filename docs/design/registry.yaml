@@ -17,10 +17,10 @@ designs:
 
   - id: DS-pub-booking
     name: Wizard Rezervare Programare
-    description: Rezervare cu sau fără cont, bandă de zile, orar grupat, Waitlist și sumar cu termenul de 1 oră și retrimiterea e-mailului înainte de confirmare.
+    description: Rezervare cu sau fără cont, bandă de zile, orar grupat, telefon România cu prefix fix +40 și 9 cifre validate, Waitlist și sumar cu termenul de 1 oră și retrimiterea e-mailului înainte de confirmare.
     kind: screen
     source: frontend/src/pages/public/BookingWizardPage.tsx
-    screenshots: [screens/DS-pub-booking.light.png, screens/DS-pub-booking.dark.png]
+    screenshots: [screens/DS-pub-booking.light.png, screens/DS-pub-booking.dark.png, screens/DS-pub-booking.light.mobile.png, screens/DS-pub-booking.dark.mobile.png]
     design_ref: mocks/DS-pub-booking.html
     # Figma: versiunea aprobată anterior reviziei HTML.
     figma_ref: https://www.figma.com/design/Tl2JUVQKpVMcApSRJ56N9V/Untitled?node-id=4-2
@@ -76,6 +76,10 @@ designs:
     screenshots:
       - screens/DS-pub-auth.client.light.png
       - screens/DS-pub-auth.client.dark.png
+      - screens/DS-pub-auth.register.light.png
+      - screens/DS-pub-auth.register.dark.png
+      - screens/DS-pub-auth.register.light.mobile.png
+      - screens/DS-pub-auth.register.dark.mobile.png
       - screens/DS-pub-auth.staff.light.png
       - screens/DS-pub-auth.staff.dark.png
       - screens/DS-pub-auth.light.png
@@ -105,10 +109,10 @@ designs:
 
   - id: DS-adm-calendar
     name: Calendar Recepție Multi-Angajat
-    description: Calendarul Ioanei pe zi și săptămână, cu data lângă selector și buton cu dată scurtă pentru revenire la ziua curentă, ambele specialiste, gestiune prin Recepție, blocări manuale de interval, finalizare automată, Zi Full, Waitlist și iCalendar.
+    description: Calendarul Ioanei pe zi și săptămână, cu data lângă selector și buton cu dată scurtă pentru revenire la ziua curentă, programare la recepție cu telefon România +40 validat, ambele specialiste, blocări manuale, Zi Full, Waitlist și iCalendar.
     kind: screen
     source: frontend/src/pages/admin/ReceptionCalendarPage.tsx
-    screenshots: [screens/DS-adm-calendar.light.png, screens/DS-adm-calendar.dark.png, screens/DS-adm-calendar.light.mobile.png, screens/DS-adm-calendar.dark.mobile.png, screens/DS-adm-calendar-subscription.light.png, screens/DS-adm-calendar-subscription.dark.png, screens/DS-adm-calendar-subscription.dark.mobile.png]
+    screenshots: [screens/DS-adm-calendar.light.png, screens/DS-adm-calendar.dark.png, screens/DS-adm-calendar.light.mobile.png, screens/DS-adm-calendar.dark.mobile.png, screens/DS-adm-calendar.create.light.png, screens/DS-adm-calendar.create.dark.png, screens/DS-adm-calendar.create.light.mobile.png, screens/DS-adm-calendar.create.dark.mobile.png, screens/DS-adm-calendar-subscription.light.png, screens/DS-adm-calendar-subscription.dark.png, screens/DS-adm-calendar-subscription.dark.mobile.png]
     design_ref: mocks/DS-adm-calendar.html
     # Figma: versiunea aprobată anterior reviziei HTML.
     figma_ref: https://www.figma.com/design/Tl2JUVQKpVMcApSRJ56N9V/Untitled?node-id=6-2

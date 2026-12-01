@@ -9,6 +9,7 @@ import { allocateLoyalty, emailKey, lockClient, lockEmail } from './client-recor
 import { hashPassword, passwordMatches, randomToken, tokenHash } from './password';
 import { ContactDto } from '../appointments/public-booking.dto';
 import { staffIdentities } from '../staff-access/staff-identities';
+import { assertRomanianPhone } from '../../common/romanian-phone';
 
 export const sessionCookie = 'beauty_session';
 export const sessionMaxAge = 7 * 24 * 60 * 60_000;
@@ -20,6 +21,7 @@ export class ClientAccessService {
   constructor(private readonly db: PrismaService, private readonly mail: MailService) {}
 
   async register(details: ContactDto & { password: string }) {
+    assertRomanianPhone(details.phone);
     const { password, ...contact } = details;
     const email = emailKey(contact.email);
     if (staffIdentities.some(identity => identity.email === email)) {

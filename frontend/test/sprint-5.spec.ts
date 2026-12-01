@@ -145,12 +145,12 @@ test('manages a service and converts its Waitlist offer from reception', async (
     }
     await signup.getByLabel('Prenume').fill(contact.firstName);
     await signup.getByLabel('Nume', { exact: true }).fill(contact.lastName);
-    await signup.getByLabel('Telefon').fill(contact.phone);
+    await signup.getByLabel('Telefon').fill('743018896');
     await signup.getByLabel('E-mail').fill(contact.email);
     await signup.getByRole('radio', { name: /Doar Dimineața/ }).check();
     const enrolled = page.waitForResponse(response => response.url().endsWith('/api/waitlist') && response.request().method() === 'POST');
     await signup.getByRole('button', { name: 'Înscrie-te pe lista de așteptare' }).click();
-    expect((await enrolled).request().postDataJSON()).toMatchObject({ serviceId, specialistId, date, window: 'MORNING' });
+    expect((await enrolled).request().postDataJSON()).toMatchObject({ phone: '+40743018896', serviceId, specialistId, date, window: 'MORNING' });
     expect((await enrolled).status()).toBe(201);
     await expect(signup.getByText(/Te-ai înscris cu succes/)).toBeVisible();
     expect((await page.request.patch(`/api/staff/services/${serviceId}`, {

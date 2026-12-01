@@ -19,6 +19,7 @@
 - PATTERN-011 · Leagă un feed privat de abonare de titularul personalului · candidate
 - PATTERN-012 · Serializează mutările de program prin lock-ul specialistei · candidate
 - PATTERN-013 · Refolosește un control accesibil pentru afișarea parolei · candidate
+- PATTERN-014 · Normalizează telefonul RO la limita formularului · candidate
 
 ---
 
@@ -146,3 +147,11 @@
 - **Example:** [PasswordInput](../../frontend/src/components/common/PasswordInput.tsx)
 - **Why:** Păstrează același comportament cu tastatura și pe mobil în toate fluxurile de acces.
 - **Source:** Implementarea recuperării parolei · confidence high
+
+## PATTERN-014 · Normalizează telefonul RO la limita formularului
+- **Status:** candidate
+- **Use when:** Un formular acceptă numere românești cu un prefix fix, dar API-ul cere forma internațională.
+- **How:** Păstrează numai cifrele naționale în input, elimină prefixul național sau de țară duplicat, validează lungimea și conversia la forma internațională atât înainte de request, cât și în Server.
+- **Example:** [RomanianPhoneField](../../frontend/src/components/common/RomanianPhoneField.tsx) și [validarea Serverului](../../server/src/common/romanian-phone.ts)
+- **Why:** Formularele afișează un singur format, iar toate API-urile primesc aceeași valoare validată.
+- **Source:** Implementarea validării telefonului RO · confidence high

@@ -27,6 +27,20 @@ async function capture(page: Page, screen: string) {
   if (previous) await page.setViewportSize(previous);
 }
 
+async function captureBookingContact(page: Page) {
+  if (process.env.UPDATE_BOOKING_SCREENSHOTS !== '1') return;
+  const screens = resolve('../docs/design/screens');
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.screenshot({ path: resolve(screens, 'DS-pub-booking.light.png'), fullPage: true });
+  await page.getByRole('button', { name: /Mod întunecat/ }).click();
+  await page.screenshot({ path: resolve(screens, 'DS-pub-booking.dark.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: resolve(screens, 'DS-pub-booking.dark.mobile.png'), fullPage: true });
+  await page.getByRole('button', { name: /Mod luminos/ }).click();
+  await page.screenshot({ path: resolve(screens, 'DS-pub-booking.light.mobile.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 960 });
+}
+
 async function openFutureBooking(view: Page) {
   const subscribed = view.waitForResponse(response => response.url().includes('/api/availability/changes?') && response.ok());
   await view.goto('/');
@@ -40,7 +54,7 @@ async function openFutureBooking(view: Page) {
 async function submitBooking(page: Page, email: string) {
   await page.getByLabel('Prenume', { exact: true }).fill('Test');
   await page.getByLabel('Nume', { exact: true }).fill('Vizitatoare');
-  await page.getByLabel('Telefon', { exact: true }).fill('0743018896');
+  await page.getByLabel('Telefon', { exact: true }).pressSequentially('0743018896');
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/bookings'
     && response.request().method() === 'POST');
@@ -60,6 +74,7 @@ test('reserves immediately across sessions and confirms through the link deliver
     const otherSlot = other.getByRole('radio', { name: time, exact: true });
     await expect(otherSlot).toBeEnabled();
     await firstFree.click();
+    await captureBookingContact(page);
     const response = await submitBooking(page, email);
     expect(response.request().postDataJSON()).toMatchObject({ phone: '+40743018896' });
     const booking = await response.json();
@@ -74,7 +89,6 @@ test('reserves immediately across sessions and confirms through the link deliver
     managementToken = new URL(managementLink!).searchParams.get('token') ?? undefined;
     await expect(page.getByText(notice)).toBeVisible();
     await expect(otherSlot).toBeDisabled();
-    await capture(page, 'DS-pub-booking');
     await page.getByRole('button', { name: 'Retrimite e-mailul de confirmare' }).click();
     await expect(page.getByText('Am retrimis e-mailul de confirmare.')).toBeVisible();
     await expect.poll(async () => (await messagesFor(request, email)).length).toBe(2);

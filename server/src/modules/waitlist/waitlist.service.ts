@@ -8,6 +8,7 @@ import { BusyInterval } from '../availability/availability.types';
 import { assertNotBlocked, emailKey, guestProfile, lockClient, lockEmail } from '../client-access/client-records';
 import { deliveryFailedBeforeAcceptance, MailService } from '../notifications/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertRomanianPhone } from '../../common/romanian-phone';
 
 const priorityMs = 30 * 60_000;
 export const matchesWindow = (window: WaitlistWindow, time: string) =>
@@ -25,6 +26,7 @@ export class WaitlistService {
     private readonly mail: MailService) {}
 
   async enroll(data: WaitlistRequest, userId?: string) {
+    assertRomanianPhone(data.phone);
     const day = new Date(`${data.date}T00:00:00Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date) || Number.isNaN(day.getTime()) ||
       day.toISOString().slice(0, 10) !== data.date || day.getUTCFullYear() === 0) {

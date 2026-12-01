@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { fetchCatalog, type Service, type Slot } from '../../booking-api';
+import { RomanianPhoneField } from '../../components/common/RomanianPhoneField';
+import { toRomanianPhone } from '../../romanian-phone';
 import { createAtDesk, fetchDeskSlots, staffError, studioDate, visitAction, type Appointment, type StaffSpecialist } from '../../staff-api';
 
 export function DeskBookingForm({ specialists, date, appointment, onSaved }: {
@@ -9,6 +11,7 @@ export function DeskBookingForm({ specialists, date, appointment, onSaved }: {
   const [day, setDay] = useState(date < studioDate() ? studioDate() : date);
   const [specialistId, setSpecialistId] = useState(appointment?.specialistId ?? specialists[0]?.id ?? '');
   const [serviceId, setServiceId] = useState(appointment?.serviceId ?? '');
+  const [phone, setPhone] = useState('');
   const [slot, setSlot] = useState('');
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [error, setError] = useState('');
@@ -44,7 +47,8 @@ export function DeskBookingForm({ specialists, date, appointment, onSaved }: {
     setBusy(true);
     try {
       if (appointment) await visitAction(true, appointment.id, 'reschedule', { slotUtcMs: Number(slot) });
-      else await createAtDesk({ specialistId, serviceId, slotUtcMs: Number(slot), ...contact });
+      else await createAtDesk({ specialistId, serviceId, slotUtcMs: Number(slot), ...contact,
+        phone: toRomanianPhone(String(contact.phone ?? '')) });
       onSaved();
     } catch (failure) {
       setError(staffError(failure));
@@ -85,7 +89,7 @@ export function DeskBookingForm({ specialists, date, appointment, onSaved }: {
       {!appointment && <div className="staff-fields">
         <label className="field">Prenume<input name="firstName" required maxLength={100} /></label>
         <label className="field">Nume<input name="lastName" required maxLength={100} /></label>
-        <label className="field">Telefon<input type="tel" name="phone" required maxLength={32} /></label>
+        <RomanianPhoneField value={phone} name="phone" onChange={setPhone} />
         <label className="field">E-mail (opțional)<input type="email" name="email" maxLength={254} /></label>
       </div>}
     </fieldset>

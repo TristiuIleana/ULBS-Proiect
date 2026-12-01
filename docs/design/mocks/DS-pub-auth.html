@@ -563,6 +563,10 @@
       color: var(--text-primary);
       font: 400 14px/1.5 var(--font-body);
     }
+    .auth-phone { display: flex; align-items: center; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-card); }
+    .auth-phone span { flex: 0 0 auto; padding-inline: 12px 4px; white-space: nowrap; color: var(--text-secondary); }
+    .auth-field .auth-phone input { min-width: 0; border: 0; background: transparent; padding-inline: 8px 12px; }
+    .auth-phone:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
     .auth-field input:focus-visible,
     .btn-secondary:focus-visible {
       outline: 2px solid var(--primary);
@@ -623,7 +627,7 @@
         <form id="auth-register">
           <label class="auth-field">Prenume<input autocomplete="given-name" required></label>
           <label class="auth-field">Nume<input autocomplete="family-name" required></label>
-          <label class="auth-field">Telefon<input type="tel" autocomplete="tel" required></label>
+          <label class="auth-field">Telefon<span class="auth-phone"><span aria-hidden="true">🇷🇴 +40</span><input type="text" inputmode="numeric" autocomplete="tel-national" maxlength="9" pattern="[237][0-9]{8}" placeholder="7XX XXX XXX" required></span></label>
           <label class="auth-field">
             Email
             <input type="email" autocomplete="username" value="clienta@example.test" required>
