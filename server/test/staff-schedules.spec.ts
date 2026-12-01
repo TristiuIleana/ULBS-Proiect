@@ -132,4 +132,26 @@ integration('Admin staff schedules and reception time blocks', () => {
       await db.appointment.delete({ where: { id: booking.id } });
     }
   });
+
+  it('protects an active Waitlist offer from overlapping schedule exceptions and manual blocks', async () => {
+    const admin = await login('ioana@admin.com');
+    const date = '2098-08-03';
+    const entry = await db.waitlistEntry.create({ data: {
+      specialistId: ana.id, serviceId: makeupId, desiredDate: date, window: 'ANY', status: 'NOTIFIED',
+      expiresAt: new Date('2098-08-03T09:30:00Z'), guestFirstName: 'Waitlist', guestLastName: 'Fixture',
+      guestPhone: '0700000002', guestEmail: `${randomUUID()}@example.test`,
+      offerStages: { create: [{ startTime: new Date('2098-08-03T07:00:00Z'), endTime: new Date('2098-08-03T08:00:00Z') }] },
+    } });
+    try {
+      await admin.post('/api/staff/schedules/exceptions').set('Origin', origin).send({
+        specialistId: ana.id, fromDate: date, toDate: date, kind: 'CLOSED', reason: 'Închidere test',
+      }).expect(409);
+      await admin.post('/api/staff/schedules/time-blocks').set('Origin', origin).send({
+        specialistId: ana.id, date, startTime: '10:30', endTime: '11:30', reason: 'Blocare test',
+      }).expect(409);
+    } finally {
+      await admin.delete(`/api/staff/schedules/exceptions/${ana.id}/${date}`).set('Origin', origin);
+      await db.waitlistEntry.delete({ where: { id: entry.id } });
+    }
+  });
 });
