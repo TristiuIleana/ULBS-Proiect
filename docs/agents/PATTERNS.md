@@ -20,6 +20,7 @@
 - PATTERN-012 · Serializează mutările de program prin lock-ul specialistei · candidate
 - PATTERN-013 · Refolosește un control accesibil pentru afișarea parolei · candidate
 - PATTERN-014 · Normalizează telefonul RO la limita formularului · candidate
+- PATTERN-015 · Returnează politica zilei împreună cu disponibilitatea · candidate
 
 ---
 
@@ -155,3 +156,11 @@
 - **Example:** [RomanianPhoneField](../../frontend/src/components/common/RomanianPhoneField.tsx) și [validarea Serverului](../../server/src/common/romanian-phone.ts)
 - **Why:** Formularele afișează un singur format, iar toate API-urile primesc aceeași valoare validată.
 - **Source:** Implementarea validării telefonului RO · confidence high
+
+## PATTERN-015 · Returnează politica zilei împreună cu disponibilitatea
+- **Status:** candidate
+- **Use when:** Un calendar de rezervări trebuie să explice diferența dintre o zi nelucrătoare și o zi lucrătoare fără sloturi.
+- **How:** Calculează starea din politica de lucru, păstrează inventarul real al sloturilor și returnează motivul excepției și intervalele blocate în același răspuns datat.
+- **Example:** [AvailabilityService.getDays](../../server/src/modules/availability/availability.service.ts) și [DayStrip](../../frontend/src/components/public/BookingControls.tsx)
+- **Why:** Interfața poate explica disponibilitatea curentă și modificările Admin fără cereri suplimentare.
+- **Source:** Afișarea programului și a intervalelor blocate · confidence high

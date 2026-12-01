@@ -649,6 +649,18 @@
       margin-top: 2px;
     }
 
+    .date-schedule-note {
+      max-width: 116px;
+      margin-top: 2px;
+      color: var(--text-secondary);
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .date-pill.selected .date-schedule-note { color: var(--bg-app); opacity: 0.8; }
+
     .date-pill.selected .date-status-badge {
       color: var(--bg-app);
       opacity: 0.9;
@@ -1324,6 +1336,7 @@
             <span class="date-day-name">Vin</span>
             <span class="date-day-num">20</span>
             <span class="date-status-badge">Disponibil</span>
+            <span class="date-schedule-note">Program redus: 09:00 – 13:00 · Ședință internă</span>
           </div>
           <!-- Sâmbătă 21: ZI FULL CU CÂTEVA LOCURI LIBERE -->
           <div class="date-pill selected" onclick="selectDate(this, 'sam-21', 'Sâm', '21', 'Sâmbătă, 21 Noiembrie')">

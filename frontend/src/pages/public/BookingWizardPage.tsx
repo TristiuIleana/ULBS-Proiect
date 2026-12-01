@@ -42,8 +42,7 @@ export function BookingWizardPage() {
   const result = useBookingDays(serviceId, specialist?.id, start, refresh);
   const day = result?.days.find(item => item.date === date);
   const slot = day?.choices.find(item => item.utcMs === selectedSlot && item.available);
-  const waitlistAvailable = day && (day.status === 'full' ||
-    [day.morning, day.afternoon].some(group => group.total > 0 && group.free === 0));
+  const waitlistAvailable = day?.status === 'full';
   const offerDiscount = account?.nextDiscount || (slot && account?.upcoming.some(booking =>
     Number(booking.loyaltyDiscountRon) > 0 && new Date(booking.startTime).getTime() > slot.utcMs));
   const priceInBani = service ? Math.round(Number(service.priceRon) * 100) : 0;

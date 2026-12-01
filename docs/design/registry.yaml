@@ -17,10 +17,10 @@ designs:
 
   - id: DS-pub-booking
     name: Wizard Rezervare Programare
-    description: Rezervare cu sau fără cont, bandă de zile, orar grupat, telefon România cu prefix fix +40 și 9 cifre validate, Waitlist și sumar cu termenul de 1 oră și retrimiterea e-mailului înainte de confirmare.
+    description: Rezervare cu sau fără cont, calendar cu status Complet Ocupat/Indisponibil, motivele excepțiilor, programul redus și intervalele blocate vizibile, telefon RO +40 validat, Waitlist și confirmare prin e-mail.
     kind: screen
     source: frontend/src/pages/public/BookingWizardPage.tsx
-    screenshots: [screens/DS-pub-booking.light.png, screens/DS-pub-booking.dark.png, screens/DS-pub-booking.light.mobile.png, screens/DS-pub-booking.dark.mobile.png]
+    screenshots: [screens/DS-pub-booking.light.png, screens/DS-pub-booking.dark.png, screens/DS-pub-booking.light.mobile.png, screens/DS-pub-booking.dark.mobile.png, screens/DS-pub-booking.schedule.light.png, screens/DS-pub-booking.schedule.dark.png, screens/DS-pub-booking.schedule.light.mobile.png, screens/DS-pub-booking.schedule.dark.mobile.png]
     design_ref: mocks/DS-pub-booking.html
     # Figma: versiunea aprobată anterior reviziei HTML.
     figma_ref: https://www.figma.com/design/Tl2JUVQKpVMcApSRJ56N9V/Untitled?node-id=4-2

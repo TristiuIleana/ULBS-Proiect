@@ -46,6 +46,15 @@ export interface BookingDay {
   date: string;
   status: 'available' | 'full' | 'closed';
   isFullDay: boolean;
+  schedule: {
+    source: 'weekly' | 'override';
+    isWorking: boolean;
+    isReduced: boolean;
+    startTime: string | null;
+    endTime: string | null;
+    reason: string | null;
+  };
+  timeBlocks: { startTime: string; endTime: string; reason: string }[];
   morning: GroupCount;
   afternoon: GroupCount;
   choices: (Slot & { available: boolean })[];

@@ -32,3 +32,29 @@ export interface ShiftWindow {
   startMs: number;
   endMs: number;
 }
+
+export interface DayScheduleInfo {
+  source: 'weekly' | 'override';
+  isWorking: boolean;
+  isReduced: boolean;
+  startTime: string | null;
+  endTime: string | null;
+  reason: string | null;
+}
+
+export interface DayTimeBlock {
+  startTime: string;
+  endTime: string;
+  reason: string;
+}
+
+export interface AvailabilityDay {
+  date: string;
+  status: 'available' | 'full' | 'closed';
+  isFullDay: boolean;
+  schedule: DayScheduleInfo;
+  timeBlocks: DayTimeBlock[];
+  morning: { total: number; free: number };
+  afternoon: { total: number; free: number };
+  choices: (AvailableSlot & { available: boolean })[];
+}

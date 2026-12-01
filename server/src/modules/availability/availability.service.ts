@@ -5,7 +5,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { occupyingAppointment } from '../appointments/confirmation-deadline';
 import {
   AvailableSlot,
+  AvailabilityDay,
   BusyInterval,
+  DayTimeBlock,
+  DayScheduleInfo,
   ShiftWindow,
   StageTemplate,
 } from './availability.types';
@@ -33,7 +36,7 @@ export class AvailabilityService {
     this.updates.next({ specialistId, date: this.toLocalIso(startTime.getTime()).slice(0, 10) });
   }
 
-  async getDays(specialistId: string, date: string, stages: StageTemplate[], appointmentId?: string) {
+  async getDays(specialistId: string, date: string, stages: StageTemplate[], appointmentId?: string): Promise<{ days: AvailabilityDay[] }> {
     const start = Date.parse(`${date}T00:00:00Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(start) ||
         date < '0001-01-01' || new Date(start).toISOString().slice(0, 10) !== date) {
@@ -43,20 +46,19 @@ export class AvailabilityService {
     const count = Math.min(6, 1 + (Date.UTC(9999, 11, 30) - start) / dayMs);
     const days = await Promise.all(Array.from({ length: count }, async (_, index) => {
       const day = new Date(start + index * dayMs).toISOString().slice(0, 10);
-      const [shift, override] = await Promise.all([
-        this.resolveShiftWindow(specialistId, day),
-        this.prisma.scheduleOverride.findUnique({
-          where: { specialistId_date: { specialistId, date: day } }, select: { isFullDayPolicy: true },
-        }),
+      const [resolved, timeBlocks] = await Promise.all([
+        this.resolveSchedule(specialistId, day, this.prisma),
+        this.getDayTimeBlocks(specialistId, day),
       ]);
+      const { shift, schedule, isFullDay } = resolved;
       const choices = shift ? await this.getSlotChoices(specialistId, shift, stages, this.prisma, { appointmentId }) : [];
       const morning = choices.filter(slot => slot.localIso.slice(11, 16) < '13:00');
       const afternoon = choices.filter(slot => slot.localIso.slice(11, 16) >= '13:00');
       const group = (slots: typeof choices) => ({
         total: slots.length, free: slots.filter(slot => slot.available).length,
       });
-      const status = !shift || !choices.length ? 'closed' : choices.some(slot => slot.available) ? 'available' : 'full';
-      return { date: day, status, isFullDay: override?.isFullDayPolicy ?? false, morning: group(morning),
+      const status: AvailabilityDay['status'] = !schedule.isWorking ? 'closed' : choices.some(slot => slot.available) ? 'available' : 'full';
+      return { date: day, status, isFullDay, schedule, timeBlocks, morning: group(morning),
         afternoon: group(afternoon), choices };
     }));
     return { days };
@@ -212,30 +214,55 @@ export class AvailabilityService {
     date: string, // "YYYY-MM-DD"
     db: Prisma.TransactionClient = this.prisma,
   ): Promise<ShiftWindow | null> {
-    // Check date-specific override first
+    return (await this.resolveSchedule(specialistId, date, db)).shift;
+  }
+
+  private async resolveSchedule(specialistId: string, date: string, db: Prisma.TransactionClient) {
     const override = await db.scheduleOverride.findUnique({
       where: { specialistId_date: { specialistId, date } },
     });
-
-    if (override) {
-      if (!override.isWorking || !override.startTime || !override.endTime) {
-        return null; // closed
-      }
-      return this.buildShiftWindow(date, override.startTime, override.endTime);
-    }
-
-    // Fall back to weekly schedule
-    // date = "YYYY-MM-DD"; determine day-of-week in SALON_TZ
     const localDate = toZonedTime(new Date(`${date}T12:00:00Z`), SALON_TZ);
-    const dayOfWeek = localDate.getDay(); // 0 = Sunday
-
-    const schedule = await db.specialistSchedule.findUnique({
+    const dayOfWeek = localDate.getDay();
+    const weekly = await db.specialistSchedule.findUnique({
       where: { specialistId_dayOfWeek: { specialistId, dayOfWeek } },
     });
 
-    if (!schedule || !schedule.isWorking) return null;
+    if (override) {
+      const isWorking = override.isWorking;
+      const hasHours = Boolean(override.startTime && override.endTime);
+      const isReduced = Boolean(isWorking && hasHours && weekly?.isWorking &&
+        ((override.startTime as string) > weekly.startTime || (override.endTime as string) < weekly.endTime));
+      return {
+        shift: isWorking && hasHours ? this.buildShiftWindow(date, override.startTime!, override.endTime!) : null,
+        isFullDay: override.isFullDayPolicy,
+        schedule: { source: 'override', isWorking, isReduced, startTime: override.startTime,
+          endTime: override.endTime, reason: override.reason } satisfies DayScheduleInfo,
+      };
+    }
 
-    return this.buildShiftWindow(date, schedule.startTime, schedule.endTime);
+    const isWorking = Boolean(weekly?.isWorking);
+    return {
+      shift: isWorking && weekly ? this.buildShiftWindow(date, weekly.startTime, weekly.endTime) : null,
+      isFullDay: false,
+      schedule: { source: 'weekly', isWorking, isReduced: false,
+        startTime: isWorking && weekly ? weekly.startTime : null,
+        endTime: isWorking && weekly ? weekly.endTime : null, reason: null } satisfies DayScheduleInfo,
+    };
+  }
+
+  private async getDayTimeBlocks(specialistId: string, date: string): Promise<DayTimeBlock[]> {
+    const nextDay = new Date(`${date}T00:00:00Z`);
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    const dayStart = fromZonedTime(`${date}T00:00:00`, SALON_TZ);
+    const dayEnd = fromZonedTime(`${nextDay.toISOString().slice(0, 10)}T00:00:00`, SALON_TZ);
+    const blocks = await this.prisma.staffTimeBlock.findMany({
+      where: { specialistId, startTime: { lt: dayEnd }, endTime: { gt: dayStart } },
+      select: { startTime: true, endTime: true, reason: true }, orderBy: { startTime: 'asc' },
+    });
+    return blocks.map(block => ({
+      startTime: formatInTimeZone(block.startTime, SALON_TZ, 'HH:mm'),
+      endTime: formatInTimeZone(block.endTime, SALON_TZ, 'HH:mm'), reason: block.reason,
+    }));
   }
 
   /**

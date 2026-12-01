@@ -38,6 +38,24 @@ export function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
+function dayScheduleNotices(day: BookingDay) {
+  const notices: string[] = [];
+  if (!day.schedule.isWorking) {
+    notices.push(day.schedule.reason ? `Indisponibil · ${day.schedule.reason}` : 'Indisponibil (zi nelucrătoare)');
+  } else if (day.schedule.source === 'override') {
+    const label = day.schedule.isReduced ? 'Program redus' : 'Program special';
+    const hours = day.schedule.startTime && day.schedule.endTime
+      ? `: ${day.schedule.startTime} – ${day.schedule.endTime}` : '';
+    const reason = day.schedule.reason && day.schedule.reason.toLocaleLowerCase('ro-RO') !== label.toLocaleLowerCase('ro-RO')
+      ? ` · ${day.schedule.reason}` : '';
+    notices.push(`${label}${hours}${reason}`);
+  }
+  for (const block of day.timeBlocks) {
+    notices.push(`Interval blocat: ${block.startTime} – ${block.endTime}${block.reason ? ` · ${block.reason}` : ''}`);
+  }
+  return notices;
+}
+
 export function useBookingDays(serviceId: string, specialistId: string | undefined, start: string, refresh: number,
   managementDaysUrl?: string) {
   const key = `${managementDaysUrl ?? serviceId}/${specialistId}/${start}/${refresh}`;
@@ -112,6 +130,7 @@ export function DayStrip({ days, selected, onSelect, start, move }: {
           <span>{weekday.format(dateObject(day.date))}</span>
           <strong>{dayMonth.format(dateObject(day.date))}</strong>
           <span className={`date-badge ${day.status === 'full' ? 'full' : day.isFullDay ? 'peak' : day.status}`}>{label}</span>
+          {dayScheduleNotices(day).map(notice => <span className="date-schedule-note" key={notice}>{notice}</span>)}
         </button>;
       })}
     </div>
@@ -122,10 +141,12 @@ export function DayBanner({ day }: { day: BookingDay }) {
   const date = formatDay(day.date);
   const closed = day.status === 'closed';
   const full = day.status === 'full';
+  const notices = dayScheduleNotices(day);
   return <div className={`day-banner ${day.isFullDay || full ? 'warning' : closed ? '' : 'available'}`} role="status">
     <span aria-hidden="true">{day.isFullDay || full ? '⚠️' : '📅'}</span>
     <div><strong>{date}{day.isFullDay ? ' · Zi Full' : ''}{full ? ' · Complet Ocupat' : ''}</strong>
-      <p>{closed ? 'Nu mai sunt intervale de program în această zi. Alege altă dată.' :
+      {notices.map(notice => <p className="day-schedule-note" key={notice}>{notice}</p>)}
+      <p>{closed ? (day.schedule.reason || 'Indisponibil (zi nelucrătoare). Alege altă dată.') :
         full ? 'Toate intervalele sunt rezervate. Te poți înscrie pe lista de așteptare.' :
           day.isFullDay ? 'Anularea și reprogramarea nu sunt permise online. Pentru modificări, contactează salonul.' :
             'Alege una dintre orele disponibile pentru serviciul selectat.'}</p>
