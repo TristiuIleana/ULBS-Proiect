@@ -568,6 +568,14 @@
       outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
+    .auth-password { position: relative; display: block; }
+    .auth-password input { padding-right: 48px; }
+    .password-toggle {
+      position: absolute; top: 50%; right: 4px; width: 40px; height: 40px;
+      transform: translateY(-50%); border: 0; border-radius: var(--radius-md);
+      background: transparent; color: var(--text-secondary); cursor: pointer;
+    }
+    .forgot-link, .auth-back { display: block; min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: var(--text-secondary); text-align: left; text-decoration: underline; cursor: pointer; }
     .auth-card .btn-primary,
     #loyalty-booking-link { color: var(--text-primary); }
     .account-toolbar {
@@ -604,8 +612,10 @@
           </label>
           <label class="auth-field">
             Parolă
-            <input type="password" autocomplete="current-password" value="exemplu-demo" required>
+            <span class="auth-password"><input type="password" autocomplete="current-password" value="exemplu-demo" required>
+              <button type="button" class="password-toggle" aria-label="Arată parola">◉</button></span>
           </label>
+          <button type="button" class="forgot-link" id="forgot-link">Ai uitat parola?</button>
           <button type="submit" class="btn-primary">Intră în cont</button>
         </form>
       </div>
@@ -620,9 +630,29 @@
           </label>
           <label class="auth-field">
             Parolă
-            <input type="password" autocomplete="new-password" value="exemplu-demo" required>
+            <span class="auth-password"><input type="password" autocomplete="new-password" value="exemplu-demo" required>
+              <button type="button" class="password-toggle" aria-label="Arată parola">◉</button></span>
           </label>
           <button type="submit" class="btn-primary">Creează cont</button>
+        </form>
+      </div>
+      <div id="reset-panel" role="tabpanel" aria-labelledby="auth-title" hidden>
+        <form id="auth-reset">
+          <p>Introdu adresa de e-mail asociată contului. Dacă există un cont, îți vom trimite un link pentru resetarea parolei.</p>
+          <label class="auth-field">E-mail<input type="email" autocomplete="username" required></label>
+          <button type="submit" class="btn-primary">Trimite linkul de resetare</button>
+          <button type="button" class="auth-back" id="reset-back">Înapoi la autentificare</button>
+        </form>
+      </div>
+      <div id="password-panel" role="tabpanel" aria-labelledby="auth-title" hidden>
+        <form id="auth-new-password">
+          <p>Alege o parolă nouă pentru contul tău.</p>
+          <label class="auth-field">Parolă nouă<span class="auth-password"><input type="password" autocomplete="new-password" required>
+            <button type="button" class="password-toggle" aria-label="Arată parola">◉</button></span></label>
+          <label class="auth-field">Confirmă parola<span class="auth-password"><input type="password" autocomplete="new-password" required>
+            <button type="button" class="password-toggle" aria-label="Arată parola">◉</button></span></label>
+          <button type="submit" class="btn-primary">Resetează parola</button>
+          <button type="button" class="auth-back" id="password-back">Înapoi la autentificare</button>
         </form>
       </div>
       <p id="auth-session-error" role="alert" hidden>Sesiunea demo nu a putut fi salvată. Permite stocarea pentru această pagină și încearcă din nou.</p>
@@ -862,6 +892,43 @@
         nextTab.focus();
       });
     }
+
+    document.querySelectorAll('.password-toggle').forEach(button => button.addEventListener('click', () => {
+      const input = button.parentElement.querySelector('input');
+      const visible = input.type === 'password';
+      input.type = visible ? 'text' : 'password';
+      button.setAttribute('aria-label', visible ? 'Ascunde parola' : 'Arată parola');
+    }));
+    document.getElementById('forgot-link').addEventListener('click', () => {
+      document.querySelector('.auth-tabs').hidden = true;
+      document.getElementById('login-panel').hidden = true;
+      document.getElementById('reset-panel').hidden = false;
+      document.getElementById('auth-title').textContent = 'Resetare parolă';
+    });
+    document.getElementById('reset-back').addEventListener('click', () => {
+      document.getElementById('reset-panel').hidden = true;
+      document.querySelector('.auth-tabs').hidden = false;
+      selectAuthTab(tabs[0]);
+      document.getElementById('auth-title').textContent = 'Acces client';
+    });
+    document.getElementById('auth-reset').addEventListener('submit', event => {
+      event.preventDefault();
+      event.currentTarget.innerHTML = '<p class="alert-success" role="status">Dacă există un cont, vei primi un link de resetare.</p><button type="button" class="btn-secondary" id="preview-link">Previzualizează linkul din e-mail</button>';
+      document.getElementById('preview-link').addEventListener('click', () => {
+        document.getElementById('reset-panel').hidden = true;
+        document.getElementById('password-panel').hidden = false;
+      });
+    });
+    document.getElementById('auth-new-password').addEventListener('submit', event => {
+      event.preventDefault();
+      event.currentTarget.innerHTML = '<p class="alert-success" role="status">Parola a fost resetată. Te poți autentifica folosind noua parolă.</p><a class="btn-primary" href="/cont">Mergi la autentificare</a>';
+    });
+    document.getElementById('password-back').addEventListener('click', () => {
+      document.getElementById('password-panel').hidden = true;
+      document.querySelector('.auth-tabs').hidden = false;
+      selectAuthTab(tabs[0]);
+      document.getElementById('auth-title').textContent = 'Acces client';
+    });
 
     function syncAccount() {
       let signedIn = false;

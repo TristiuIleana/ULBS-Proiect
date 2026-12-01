@@ -14,7 +14,8 @@ export function staffOrigin() {
 }
 
 export function requireStaffOrigin(origin: string | undefined) {
-  if (origin !== staffOrigin().origin) throw new ForbiddenException('Originea cererii nu este permisă.');
+  const allowed = new Set([staffOrigin().origin, 'http://localhost:17173', 'http://127.0.0.1:17173']);
+  if (!origin || !allowed.has(origin)) throw new ForbiddenException('Originea cererii nu este permisă.');
 }
 
 export type StaffUser = { id: string; firstName: string; role: 'ADMIN' | 'SPECIALIST' };

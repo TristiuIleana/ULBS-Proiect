@@ -18,6 +18,7 @@
 - PATTERN-010 · Păstrează istoricul la rerularea datelor demonstrative · candidate
 - PATTERN-011 · Leagă un feed privat de abonare de titularul personalului · candidate
 - PATTERN-012 · Serializează mutările de program prin lock-ul specialistei · candidate
+- PATTERN-013 · Refolosește un control accesibil pentru afișarea parolei · candidate
 
 ---
 
@@ -137,3 +138,11 @@
 - **Example:** [StaffSchedulesService](../../server/src/modules/staff-access/staff-schedules.controller.ts) și [AvailabilityService](../../server/src/modules/availability/availability.service.ts)
 - **Why:** O rezervare concurentă nu poate intra între validarea și scrierea unei modificări a programului.
 - **Source:** Implementarea programelor personalului · confidence high
+
+## PATTERN-013 · Refolosește un control accesibil pentru afișarea parolei
+- **Status:** candidate
+- **Use when:** Formulare de autentificare, înregistrare sau resetare colectează parole.
+- **How:** Folosește același control pentru tipul de input, eticheta accesibilă a butonului ochi, stare pressed și țintă tactilă de cel puțin 40 px.
+- **Example:** [PasswordInput](../../frontend/src/components/common/PasswordInput.tsx)
+- **Why:** Păstrează același comportament cu tastatura și pe mobil în toate fluxurile de acces.
+- **Source:** Implementarea recuperării parolei · confidence high

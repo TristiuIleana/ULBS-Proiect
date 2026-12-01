@@ -89,6 +89,50 @@ export class ClientAccessService {
     return this.createSession(user.id);
   }
 
+  async requestPasswordReset(email: string) {
+    const user = await this.db.user.findFirst({
+      where: { role: 'CLIENT', email: { equals: emailKey(email), mode: 'insensitive' } },
+      select: { id: true, email: true },
+    });
+    if (!user) return;
+
+    const token = randomToken();
+    const digest = tokenHash(token);
+    await this.db.user.update({ where: { id: user.id }, data: {
+      passwordResetTokenHash: digest,
+      passwordResetExpiresAt: new Date(Date.now() + 30 * 60_000),
+    } });
+    try {
+      await this.mail.send(user.email, 'Resetare parolă Beauty Studio',
+        `Pentru a reseta parola contului tău, accesează linkul în următoarele 30 de minute:\n${
+          this.mail.link('/cont/resetare-parola', token)}`);
+    } catch {
+      this.logger.warn('Trimiterea linkului de resetare a parolei a eșuat.');
+      await this.db.user.updateMany({
+        where: { id: user.id, passwordResetTokenHash: digest },
+        data: { passwordResetTokenHash: null, passwordResetExpiresAt: null },
+      });
+    }
+  }
+
+  async resetPassword(token: string, password: string) {
+    const digest = tokenHash(token);
+    const passwordHash = await hashPassword(password);
+    await this.db.$transaction(async tx => {
+      const user = await tx.user.findUnique({ where: { passwordResetTokenHash: digest } });
+      const now = new Date(Date.now());
+      if (user?.role !== 'CLIENT' || !user.passwordResetExpiresAt || user.passwordResetExpiresAt <= now) {
+        throw new ForbiddenException('Linkul de resetare a expirat sau a fost folosit.');
+      }
+      const updated = await tx.user.updateMany({
+        where: { id: user.id, role: 'CLIENT', passwordResetTokenHash: digest, passwordResetExpiresAt: { gt: now } },
+        data: { passwordHash, passwordResetTokenHash: null, passwordResetExpiresAt: null },
+      });
+      if (updated.count !== 1) throw new ForbiddenException('Linkul de resetare a expirat sau a fost folosit.');
+      await tx.clientSession.deleteMany({ where: { userId: user.id } });
+    });
+  }
+
   private async createSession(userId: string) {
     const token = randomToken();
     await this.db.clientSession.create({

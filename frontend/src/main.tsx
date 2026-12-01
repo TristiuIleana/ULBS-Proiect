@@ -4,6 +4,7 @@ import '@fontsource-variable/playfair-display';
 import '@fontsource-variable/plus-jakarta-sans';
 import { BookingWizardPage } from './pages/public/BookingWizardPage';
 import { ClientAccountPage } from './pages/public/ClientAccountPage';
+import { ClientPasswordResetPage } from './pages/public/ClientPasswordResetPage';
 import { ConfirmBookingPage } from './pages/public/ConfirmBookingPage';
 import { ManageBookingPage } from './pages/public/ManageBookingPage';
 import { WaitlistOfferPage } from './pages/public/WaitlistOfferPage';
@@ -95,6 +96,7 @@ function App() {
     </div>
     {path === '/staff/login' ? <StaffLoginPage /> :
       isStaffRoute(path) ? <StaffArea path={path} /> :
+      path === '/cont/resetare-parola' ? <ClientPasswordResetPage /> :
       path === '/cont' ? <ClientAccountPage /> : path === '/programare' ? <ManageBookingPage /> :
       path === '/confirmare' ? <ConfirmBookingPage /> :
       path === '/oferta' ? <WaitlistOfferPage /> : <BookingWizardPage />}

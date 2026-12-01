@@ -51,6 +51,8 @@ model User {
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz()
   verificationHash String? @unique @map("verification_hash")
   verificationExpiresAt DateTime? @map("verification_expires_at") @db.Timestamptz()
+  passwordResetTokenHash String? @unique @map("password_reset_token_hash")
+  passwordResetExpiresAt DateTime? @map("password_reset_expires_at") @db.Timestamptz()
   lateCancellationCount Int @default(0) @map("late_cancellation_count")
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz()

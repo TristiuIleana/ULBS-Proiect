@@ -174,12 +174,12 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
     </header>
     <section className="card staff-workspace" aria-label="Calendar">
       <div className="staff-row">
-        <div className="staff-controls" role="group" aria-label="Perioada calendarului">
+        <div className="staff-controls staff-date-navigation" role="group" aria-label="Perioada calendarului">
           <button className="secondary-button" aria-label="Perioada anterioară" onClick={() => selectDate(shiftDate(date, -dayStep))}>‹</button>
           <button className="secondary-button" disabled={isToday} title={isToday ? undefined : 'Revino la astăzi'}
             onClick={() => selectDate(studioDate())}>{isToday ? `Astăzi, ${shortDateLabel}` : shortDateLabel}</button>
           <button className="secondary-button" aria-label="Perioada următoare" onClick={() => selectDate(shiftDate(date, dayStep))}>›</button>
-          <div className="staff-controls">
+          <div className="staff-controls staff-date-value">
             <label className="field"><span className="sr-only">Data calendarului</span>
               <input type="date" value={date} onChange={event => selectDate(event.target.value)} />
             </label>

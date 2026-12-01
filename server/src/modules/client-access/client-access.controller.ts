@@ -31,6 +31,22 @@ class VerifyDto {
   token!: string;
 }
 
+class ForgotPasswordDto {
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+}
+
+class ResetPasswordDto {
+  @Matches(/^[a-zA-Z0-9_-]{43}$/)
+  token!: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(128)
+  newPassword!: string;
+}
+
 const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production', path: '/' };
 
 @Controller('api/client')
@@ -55,6 +71,20 @@ export class ClientAccessController {
   async login(@Body(strictBody) { email, password }: LoginDto, @Res({ passthrough: true }) response: Response) {
     response.cookie(sessionCookie, await this.access.login(email, password), { ...cookieOptions, maxAge: sessionMaxAge });
     return { authenticated: true };
+  }
+
+  @Post('forgot-password')
+  @HttpCode(200)
+  async forgotPassword(@Body(strictBody) { email }: ForgotPasswordDto) {
+    await this.access.requestPasswordReset(email);
+    return { message: 'Dacă există un cont, vei primi un link de resetare.' };
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  async resetPassword(@Body(strictBody) { token, newPassword }: ResetPasswordDto) {
+    await this.access.resetPassword(token, newPassword);
+    return { reset: true };
   }
 
   @Post('logout')

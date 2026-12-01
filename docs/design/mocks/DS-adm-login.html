@@ -403,6 +403,13 @@
       color: var(--text-muted);
       border-top: 1px solid var(--border-subtle);
     }
+    .form-password { position: relative; display: block; }
+    .form-password .form-input { padding-right: 48px; }
+    .password-toggle {
+      position: absolute; top: 50%; right: 4px; width: 40px; height: 40px;
+      transform: translateY(-50%); border: 0; border-radius: 10px;
+      background: transparent; color: var(--text-secondary); cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -456,7 +463,8 @@
 
         <div class="form-group">
           <label class="form-label" for="login-password">Parolă</label>
-          <input type="password" id="login-password" class="form-input" autocomplete="current-password" required>
+          <span class="form-password"><input type="password" id="login-password" class="form-input" autocomplete="current-password" required>
+            <button type="button" class="password-toggle" aria-label="Arată parola">◉</button></span>
         </div>
 
         <button type="submit" id="btn-login-submit" class="btn-login">
@@ -475,6 +483,12 @@
   <script>
     let loginTimer;
     const staffRoleKey = 'beauty-studio-demo-staff-role';
+    document.querySelector('.password-toggle').addEventListener('click', event => {
+      const input = document.getElementById('login-password');
+      const visible = input.type === 'password';
+      input.type = visible ? 'text' : 'password';
+      event.currentTarget.setAttribute('aria-label', visible ? 'Ascunde parola' : 'Arată parola');
+    });
     if (new URLSearchParams(location.search).has('logout')) {
       try {
         sessionStorage.removeItem(staffRoleKey);

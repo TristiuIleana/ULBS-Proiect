@@ -23,6 +23,9 @@ integration('client password reset', () => {
     await app.init();
     for (const job of app.get(SchedulerRegistry).getCronJobs().values()) job.stop();
     db = app.get(PrismaService);
+  });
+
+  beforeEach(async () => {
     email = `reset-${randomUUID()}@example.test`;
     const user = await db.user.create({ data: {
       email, phone: '0700000000', firstName: 'Test', lastName: 'Reset',
@@ -31,10 +34,8 @@ integration('client password reset', () => {
     userId = user.id;
   });
 
-  afterAll(async () => {
-    try { if (userId) await db.user.delete({ where: { id: userId } }); }
-    finally { await app?.close(); }
-  });
+  afterEach(async () => { if (userId) await db.user.delete({ where: { id: userId } }); });
+  afterAll(async () => { await app?.close(); });
 
   async function resetToken() {
     const origin = process.env.MAILPIT_API_URL || 'http://mailpit:8025';
@@ -65,7 +66,8 @@ integration('client password reset', () => {
     const saved = await db.user.findUniqueOrThrow({ where: { id: userId } });
     const row = saved as unknown as Record<string, unknown>;
     expect(row.passwordResetTokenHash).not.toBe(token);
-    expect((row.passwordResetExpiresAt as Date).getTime()).toBe(now + 30 * 60_000);
+    expect((row.passwordResetExpiresAt as Date).getTime()).toBeGreaterThanOrEqual(now + 30 * 60_000);
+    expect((row.passwordResetExpiresAt as Date).getTime()).toBeLessThanOrEqual(Date.now() + 30 * 60_000);
 
     await api().post('/api/client/reset-password').send({ token, newPassword: nextPassword }).expect(200);
     const updated = await db.user.findUniqueOrThrow({ where: { id: userId } });

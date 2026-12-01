@@ -64,6 +64,8 @@ designs:
       Card de autentificare cu tab-urile „Acces client” (implicit) și „Acces personal”.
       Accesul client include autentificare și creare cont, iar accesul personal
       afișează formularul de autentificare și deschide agenda permisă de sesiune.
+      Formularele au control accesibil pentru afișarea parolei; autentificarea clientului oferă solicitarea resetării,
+      iar ruta dedicată permite setarea și confirmarea parolei noi.
       Panoul de cont include cardul de progres Fidelizare (N/5 vizite
       spre reducerea de 10%), badge vizual la atingerea pragului, lista
       programărilor viitoare, inclusiv cele în așteptarea confirmării, istoric programări finalizate cu evidența
@@ -78,6 +80,12 @@ designs:
       - screens/DS-pub-auth.staff.dark.png
       - screens/DS-pub-auth.light.png
       - screens/DS-pub-auth.dark.png
+      - screens/DS-pub-auth.reset.light.png
+      - screens/DS-pub-auth.reset.dark.png
+      - screens/DS-pub-auth.reset.light.mobile.png
+      - screens/DS-pub-auth.new-password.light.png
+      - screens/DS-pub-auth.new-password.dark.png
+      - screens/DS-pub-auth.new-password.light.mobile.png
     design_ref: mocks/DS-pub-auth.html
     status: implemented
 
@@ -86,7 +94,7 @@ designs:
   # ==========================================
   - id: DS-adm-login
     name: Autentificare Personal (Staff Login)
-    description: Autentificare prin e-mail și parolă pentru cele două conturi fixe. Sesiunea verificată de Server stabilește destinația.
+    description: Autentificare prin e-mail și parolă pentru cele două conturi fixe, cu control accesibil de vizibilitate a parolei. Sesiunea verificată de Server stabilește destinația.
     kind: screen
     source: frontend/src/pages/admin/StaffLoginPage.tsx
     screenshots: [screens/DS-adm-login.light.png, screens/DS-adm-login.dark.png]

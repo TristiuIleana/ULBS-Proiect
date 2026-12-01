@@ -4,6 +4,7 @@ import { ApiError, fetchAccount, post } from '../../booking-api';
 import type { Account, AccountBooking } from '../../booking-api';
 import { ContactFields, emptyContact, errorMessage, price, salonTimeZone } from '../../components/public/BookingControls';
 import { StaffLoginForm } from '../../components/staff/StaffLoginForm';
+import { PasswordInput } from '../../components/common/PasswordInput';
 
 const time = new Intl.DateTimeFormat('ro-RO', { timeZone: salonTimeZone, timeStyle: 'short' });
 const day = new Intl.DateTimeFormat('ro-RO', { timeZone: salonTimeZone, day: '2-digit' });
@@ -39,7 +40,7 @@ export function ClientAccountPage() {
   const [account, setAccount] = useState<Account | null>();
   const [verifyToken, setVerifyToken] = useState(() => new URLSearchParams(location.search).get('token'));
   const [access, setAccess] = useState<'client' | 'staff'>('client');
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [contact, setContact] = useState(emptyContact);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -72,6 +73,7 @@ export function ClientAccountPage() {
   function selectAccess(value: 'client' | 'staff') {
     if (pending || value === access) return;
     setAccess(value);
+    setMode('login');
     setError('');
     setMessage('');
     setPassword('');
@@ -90,6 +92,12 @@ export function ClientAccountPage() {
     setError('');
     setMessage('');
     setPassword('');
+  }
+
+  function showPasswordReset() {
+    setMode('forgot');
+    setError('');
+    setMessage('');
   }
 
   function tabKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -172,7 +180,7 @@ export function ClientAccountPage() {
         aria-selected={access === 'staff'} tabIndex={access === 'staff' ? 0 : -1} disabled={pending}
         onClick={() => selectAccess('staff')}>Acces personal</button>
     </div>}
-    <header className="account-title"><h1 id="auth-title">{access === 'staff' ? 'Autentificare personal' : 'Acces client'}</h1><p>Beauty Studio</p></header>
+    <header className="account-title"><h1 id="auth-title">{access === 'staff' ? 'Autentificare personal' : mode === 'forgot' ? 'Resetare parolă' : 'Acces client'}</h1><p>Beauty Studio</p></header>
     {verifyToken ? <div className="auth-form">
       <p>Confirmă adresa pentru a activa contul și a accesa programările asociate.</p>
       <button className="primary-button" type="button" disabled={pending} onClick={() => void action(async () => {
@@ -187,6 +195,21 @@ export function ClientAccountPage() {
       </div>
       <div id="client-access-panel" role="tabpanel" aria-labelledby="client-access-tab" hidden={access !== 'client'}>
         {access === 'client' && (account === undefined ? <p role="status">Se încarcă…</p> : <>
+          {mode === 'forgot' ? <form className="auth-form" onSubmit={event => {
+            event.preventDefault();
+            void action(async () => {
+              const result = await post<{ message: string }>('/api/client/forgot-password', { email });
+              setMessage(result.message);
+            });
+          }}>
+            <p>Introdu adresa de e-mail asociată contului. Dacă există un cont, îți vom trimite un link pentru resetarea parolei.</p>
+            <fieldset disabled={pending}>
+              <label className="field">E-mail<input type="email" value={email} onChange={event => setEmail(event.target.value)}
+                autoComplete="username" maxLength={254} required /></label>
+            </fieldset>
+            <button className="primary-button" disabled={pending} type="submit">{pending ? 'Se trimite…' : 'Trimite linkul de resetare'}</button>
+            <button className="text-link auth-back-button" type="button" onClick={() => selectMode('login')}>Înapoi la autentificare</button>
+          </form> : <>
           <div className="auth-tabs" role="tablist" aria-labelledby="auth-title" onKeyDown={tabKey}>
             <button ref={loginTab} type="button" id="login-tab" role="tab" aria-controls="auth-panel" aria-selected={mode === 'login'}
               tabIndex={mode === 'login' ? 0 : -1} disabled={pending} onClick={() => selectMode('login')}>Autentificare</button>
@@ -199,20 +222,24 @@ export function ClientAccountPage() {
                 {mode === 'register' ? <ContactFields value={contact} change={setContact} /> :
                   <label className="field">E-mail<input type="email" value={email} onChange={event => setEmail(event.target.value)}
                     autoComplete="username" maxLength={254} required /></label>}
-                <label className="field">Parolă<input type="password" value={password} onChange={event => setPassword(event.target.value)}
+                <PasswordInput label="Parolă" value={password} onChange={event => setPassword(event.target.value)}
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'} minLength={mode === 'register' ? 8 : undefined}
-                  maxLength={128} required /></label>
+                  maxLength={128} required />
+                {mode === 'login' && <button className="text-link forgot-password-link" type="button" onClick={showPasswordReset}>
+                  Ai uitat parola?
+                </button>}
               </fieldset>
               <button className="primary-button" disabled={pending} type="submit">
                 {pending ? 'Se trimite…' : mode === 'login' ? 'Intră în cont' : 'Creează cont'}
               </button>
             </form>
           </div>
+          </>}
         </>)}
       </div>
     </>}
     {access === 'client' && error && <p className="feedback error" role="alert">{error}</p>}
     {access === 'client' && message && <p className="waitlist-success" role="status">{message}</p>}
-    <a href="/" className="text-link">Înapoi la rezervare</a>
+    {mode !== 'forgot' && <a href="/" className="text-link">Înapoi la rezervare</a>}
   </section></main>;
 }

@@ -5,7 +5,7 @@ import {
 import { IsEmail, IsString, MaxLength } from 'class-validator';
 import type { Request, Response } from 'express';
 import { strictBody } from '../client-access/client-access.controller';
-import { requireStaffOrigin, StaffAccessService, staffCookie, staffOrigin, staffSessionAge, StaffUser } from './staff-access.service';
+import { requireStaffOrigin, StaffAccessService, staffCookie, staffSessionAge, StaffUser } from './staff-access.service';
 
 type StaffRequest = Request & { staff: StaffUser };
 export const CurrentStaff = createParamDecorator((_data: unknown, context: ExecutionContext) =>
@@ -47,10 +47,10 @@ class StaffLoginDto {
   password!: string;
 }
 
-function cookieOptions() {
-  const origin = staffOrigin();
-  const localHttp = origin.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
-  return { httpOnly: true, sameSite: 'strict' as const, secure: !localHttp || process.env.NODE_ENV === 'production', path: '/' };
+export function staffCookieOptions(request: Request) {
+  const forwardedProto = request.get('x-forwarded-proto')?.split(',')[0].trim().toLowerCase();
+  const secure = request.secure || forwardedProto === 'https';
+  return { httpOnly: true, sameSite: 'strict' as const, secure, path: '/' };
 }
 
 @Controller('api/staff')
@@ -64,7 +64,7 @@ export class StaffAccessController {
     @Res({ passthrough: true }) response: Response) {
     requireStaffOrigin(request.headers.origin);
     const token = await this.access.login(email, password, request.ip ?? 'unknown', request.headers.cookie);
-    response.cookie(staffCookie, token, { ...cookieOptions(), maxAge: staffSessionAge });
+    response.cookie(staffCookie, token, { ...staffCookieOptions(request), maxAge: staffSessionAge });
     return { authenticated: true };
   }
 
@@ -80,7 +80,7 @@ export class StaffAccessController {
   async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
     requireStaffOrigin(request.headers.origin);
     await this.access.logout(request.headers.cookie);
-    response.clearCookie(staffCookie, cookieOptions());
+    response.clearCookie(staffCookie, staffCookieOptions(request));
     return { authenticated: false };
   }
 }

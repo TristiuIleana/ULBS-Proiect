@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const screenshots = process.env.AUTH_SCREENSHOT_DIR;
 
 test('selects the account type and submits only the corresponding form', async ({ page }) => {
   await page.route('**/api/client/account', route => route.fulfill({ status: 401, json: {} }));
@@ -65,21 +69,37 @@ test('shows and hides client, registration, staff, and reset passwords accessibl
 
   await page.goto('/cont');
   const clientPassword = page.getByLabel('Parolă');
+  if (screenshots) {
+    mkdirSync(screenshots, { recursive: true });
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.client.light.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod întunecat/ }).click();
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.client.dark.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod luminos/ }).click();
+  }
   await clientPassword.fill('parola-test');
   await page.getByRole('button', { name: 'Arată parola' }).click();
   await expect(clientPassword).toHaveAttribute('type', 'text');
   await page.getByRole('button', { name: 'Ascunde parola' }).click();
   await expect(clientPassword).toHaveAttribute('type', 'password');
 
-  await page.getByRole('button', { name: 'Creează cont nou' }).click();
+  await page.getByRole('tab', { name: 'Creează cont nou' }).click();
   const registrationPassword = page.getByLabel('Parolă');
   await registrationPassword.fill('parola-test');
   await page.getByRole('button', { name: 'Arată parola' }).click();
   await expect(registrationPassword).toHaveAttribute('type', 'text');
 
   await page.getByRole('tab', { name: 'Autentificare' }).click();
-  await page.getByRole('link', { name: 'Ai uitat parola?' }).click();
+  await page.getByRole('button', { name: 'Ai uitat parola?' }).click();
   await expect(page.getByRole('heading', { name: 'Resetare parolă' })).toBeVisible();
+  if (screenshots) {
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.reset.light.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod întunecat/ }).click();
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.reset.dark.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod luminos/ }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.reset.light.mobile.png'), fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
   await page.getByLabel('E-mail').fill('client@example.test');
   const forgot = page.waitForRequest('**/api/client/forgot-password');
   await page.getByRole('button', { name: 'Trimite linkul de resetare' }).click();
@@ -89,7 +109,19 @@ test('shows and hides client, registration, staff, and reset passwords accessibl
   await page.goto('/cont/resetare-parola?token=valid-test-token');
   const newPassword = page.getByLabel('Parolă nouă');
   const confirmPassword = page.getByLabel('Confirmă parola');
+  if (screenshots) {
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.new-password.light.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod întunecat/ }).click();
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.new-password.dark.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod luminos/ }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: join(screenshots, 'DS-pub-auth.new-password.light.mobile.png'), fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
   await newPassword.fill('parola-noua-test');
+  await confirmPassword.fill('parola-diferita');
+  await page.getByRole('button', { name: 'Resetează parola' }).click();
+  await expect(page.getByRole('alert')).toContainText('Parolele nu coincid');
   await confirmPassword.fill('parola-noua-test');
   await page.getByRole('button', { name: 'Arată parola' }).first().click();
   await expect(newPassword).toHaveAttribute('type', 'text');
@@ -102,6 +134,12 @@ test('shows and hides client, registration, staff, and reset passwords accessibl
 
   await page.goto('/staff/login');
   const staffPassword = page.getByLabel('Parolă');
+  if (screenshots) {
+    await page.screenshot({ path: join(screenshots, 'DS-adm-login.light.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod întunecat/ }).click();
+    await page.screenshot({ path: join(screenshots, 'DS-adm-login.dark.png'), fullPage: true });
+    await page.getByRole('button', { name: /Mod luminos/ }).click();
+  }
   await staffPassword.fill('parola-personal');
   await page.getByRole('button', { name: 'Arată parola' }).click();
   await expect(staffPassword).toHaveAttribute('type', 'text');

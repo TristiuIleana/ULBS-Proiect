@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { getSession, staffError, staffLogin } from '../../staff-api';
+import { PasswordInput } from '../common/PasswordInput';
 
 export function StaffLoginForm({ busy, setBusy, className }: {
   busy: boolean;
@@ -25,7 +26,7 @@ export function StaffLoginForm({ busy, setBusy, className }: {
 
   return <form className={className} onSubmit={submit}>
     <label className="field">E-mail<input name="email" type="email" autoComplete="username" maxLength={254} required disabled={busy} /></label>
-    <label className="field">Parolă<input name="password" type="password" autoComplete="current-password" maxLength={128} required disabled={busy} /></label>
+    <PasswordInput label="Parolă" name="password" autoComplete="current-password" maxLength={128} required disabled={busy} />
     {error && <p className="staff-error" role="alert">{error}</p>}
     <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Se verifică…' : 'Autentifică-te'}</button>
   </form>;
