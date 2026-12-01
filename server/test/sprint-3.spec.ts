@@ -128,6 +128,23 @@ integration('Sprint 3 client portal', () => {
     expect((await db.appointment.findUniqueOrThrow({ where: { id: booking.body.id } })).status).toBe('PENDING_CONFIRMATION');
   });
 
+  it('uses the configured online change notice while preserving the default policy', async () => {
+    const original = process.env.BOOKING_CHANGE_NOTICE_HOURS;
+    process.env.BOOKING_CHANGE_NOTICE_HOURS = '30';
+    try {
+      const details = contact();
+      const booking = await api().post('/api/bookings').send(guest('2097-01-11T14:00:00Z', details)).expect(201);
+      const token = await emailLink(details.email, '/programare?token=');
+      const { body } = await api().get('/api/appointments/by-token').query({ token }).expect(200);
+      expect(body).toMatchObject({ canManage: false, minimumChangeNoticeHours: 30 });
+      await api().post('/api/appointments/by-token/cancel').send({ token }).expect(403);
+      expect((await db.appointment.findUniqueOrThrow({ where: { id: booking.body.id } })).status).toBe('PENDING_CONFIRMATION');
+    } finally {
+      if (original === undefined) delete process.env.BOOKING_CHANGE_NOTICE_HOURS;
+      else process.env.BOOKING_CHANGE_NOTICE_HOURS = original;
+    }
+  });
+
   it('protects Admin actions and allows public entry to a filled waitlist window', async () => {
     const details = contact();
     const booking = await api().post('/api/bookings').send(guest('2097-01-15T08:00:00Z', details)).expect(201);

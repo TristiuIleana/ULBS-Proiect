@@ -143,10 +143,14 @@ test('shows automatic completion in Reception, Agenda and Reports and corrects a
   test.skip(!ioanaPassword || !anaPassword || !databaseUrl, 'Requires the seed accounts and isolated PostgreSQL.');
   test.setTimeout(60_000);
   const database = new URL(databaseUrl!);
-  const psql = (sql: string) => execFileSync('psql', ['-XAt', '-v', 'ON_ERROR_STOP=1'], {
-    env: { ...process.env, PGHOST: database.hostname, PGPORT: database.port || '5432',
-      PGDATABASE: decodeURIComponent(database.pathname.slice(1)), PGUSER: decodeURIComponent(database.username),
-      PGPASSWORD: decodeURIComponent(database.password) },
+  const postgresContainer = process.env.BOOKING_E2E_POSTGRES_CONTAINER;
+  const postgresUser = decodeURIComponent(database.username);
+  const postgresDatabase = decodeURIComponent(database.pathname.slice(1));
+  const psql = (sql: string) => execFileSync(postgresContainer ? 'docker' : 'psql', postgresContainer
+    ? ['exec', '-i', postgresContainer, 'psql', '-XAt', '-U', postgresUser, '-d', postgresDatabase, '-v', 'ON_ERROR_STOP=1']
+    : ['-XAt', '-v', 'ON_ERROR_STOP=1'], {
+    env: { ...process.env, ...(!postgresContainer ? { PGHOST: database.hostname, PGPORT: database.port || '5432',
+      PGDATABASE: postgresDatabase, PGUSER: postgresUser, PGPASSWORD: decodeURIComponent(database.password) } : {}) },
     input: sql, encoding: 'utf8',
   }).trim();
   const ids = [randomUUID(), randomUUID(), randomUUID()];

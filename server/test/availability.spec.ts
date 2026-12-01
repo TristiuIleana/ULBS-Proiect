@@ -116,6 +116,12 @@ describe('AvailabilityService — candidateFits()', () => {
     expect(svc.candidateFits(UTC_10h, laminareStages, [])).toBe(true);
     expect(svc.candidateFits(UTC_10h, pensatSimpluStages, [])).toBe(true);
   });
+
+  it('manual time blocks occupy idle stages as well as busy stages', () => {
+    expect(svc.candidateFits(UTC_10h15, pensatSimpluStages, [
+      { startMs: UTC_10h15 + 5 * MIN, endMs: UTC_10h15 + 10 * MIN, blocksAllStages: true },
+    ])).toBe(false);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -181,6 +187,7 @@ describe('AvailabilityService — getAvailableSlots() with mocked Prisma', () =>
         }),
       },
       waitlistOfferStage: { findMany: jest.fn().mockResolvedValue([]) },
+      staffTimeBlock: { findMany: jest.fn().mockResolvedValue([]) },
       appointmentStage: {
         findMany: jest.fn().mockResolvedValue(
           bookedStages.map(({ startTime, endTime }) => ({ startTime, endTime })),

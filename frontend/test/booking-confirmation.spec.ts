@@ -118,11 +118,17 @@ test('an expired email link is rejected and another browser can book the release
     PGUSER: decodeURIComponent(database.username),
     PGPASSWORD: decodeURIComponent(database.password),
   };
+  const postgresContainer = process.env.BOOKING_E2E_POSTGRES_CONTAINER;
   const otherContext = await browser.newContext({ baseURL });
   const bookingIds: string[] = [];
   function fixture(id: string, sql: string) {
-    return execFileSync('psql', ['-XAt', '-v', 'ON_ERROR_STOP=1', '-v', `booking_id=${id}`], {
-      env: { ...process.env, ...postgres }, input: sql, encoding: 'utf8',
+    const command = postgresContainer ? 'docker' : 'psql';
+    const args = postgresContainer
+      ? ['exec', '-i', postgresContainer, 'psql', '-XAt', '-U', postgres.PGUSER, '-d', postgres.PGDATABASE,
+        '-v', 'ON_ERROR_STOP=1', '-v', `booking_id=${id}`]
+      : ['-XAt', '-v', 'ON_ERROR_STOP=1', '-v', `booking_id=${id}`];
+    return execFileSync(command, args, {
+      env: { ...process.env, ...(!postgresContainer ? postgres : {}) }, input: sql, encoding: 'utf8',
     }).trim();
   }
   try {
