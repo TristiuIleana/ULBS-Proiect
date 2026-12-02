@@ -21,6 +21,7 @@
 - PATTERN-013 · Refolosește un control accesibil pentru afișarea parolei · candidate
 - PATTERN-014 · Normalizează telefonul RO la limita formularului · candidate
 - PATTERN-015 · Returnează politica zilei împreună cu disponibilitatea · candidate
+- PATTERN-017 · Folosește istoricul routerului cu accesul la document verificat · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -167,3 +168,11 @@
 - **Example:** [AvailabilityService.getDays](../../server/src/modules/availability/availability.service.ts) și [DayStrip](../../frontend/src/components/public/BookingControls.tsx)
 - **Why:** Interfața poate explica disponibilitatea curentă și modificările Admin fără cereri suplimentare.
 - **Source:** Afișarea programului și a intervalelor blocate · confidence high
+
+## PATTERN-017 · Folosește istoricul routerului cu accesul la document verificat
+- **Status:** candidate
+- **Use when:** Aplicația oferă săgeți pentru istoricul browserului și are pagini interne protejate la solicitarea documentului.
+- **How:** Pune săgețile în antetul comun și apelează istoricul din router. Folosește navigarea la nivel de document pentru linkurile care intră în paginile interne și păstrează verificarea sesiunii în pagină.
+- **Example:** [HistoryNavButtons](../../frontend/src/components/common/HistoryNavButtons.tsx) și [StaffArea](../../frontend/src/main.tsx)
+- **Why:** Controalele urmăresc istoricul filei, iar solicitările pentru documentele interne trec prin verificarea de acces existentă.
+- **Source:** Implementarea navigării rapide · confidence high

@@ -180,6 +180,31 @@ designs:
   # ==========================================
   # 4. Componente Partajate Specifice (DS Components)
   # ==========================================
+  - id: DS-comp-history-nav
+    name: Istoric de navigare și revenire la programare
+    description: Săgeți de istoric lângă comutatorul temei pe toate paginile, cu link direct la programare în antetul paginilor de autentificare și de personal.
+    kind: component
+    source: frontend/src/components/common/HistoryNavButtons.tsx
+    screenshots:
+      - screens/DS-comp-history-nav.public.light.png
+      - screens/DS-comp-history-nav.public.dark.png
+      - screens/DS-comp-history-nav.public.light.mobile.png
+      - screens/DS-comp-history-nav.public.dark.mobile.png
+      - screens/DS-comp-history-nav.cont.light.png
+      - screens/DS-comp-history-nav.cont.dark.png
+      - screens/DS-comp-history-nav.cont.light.mobile.png
+      - screens/DS-comp-history-nav.cont.dark.mobile.png
+      - screens/DS-comp-history-nav.staff-login.light.png
+      - screens/DS-comp-history-nav.staff-login.dark.png
+      - screens/DS-comp-history-nav.staff-login.light.mobile.png
+      - screens/DS-comp-history-nav.staff-login.dark.mobile.png
+      - screens/DS-comp-history-nav.staff-panel.light.png
+      - screens/DS-comp-history-nav.staff-panel.dark.png
+      - screens/DS-comp-history-nav.staff-panel.light.mobile.png
+      - screens/DS-comp-history-nav.staff-panel.dark.mobile.png
+    design_ref: mocks/DS-comp-history-nav.html
+    status: implemented
+
   - id: DS-comp-split-stepper
     name: Indicator Etape Serviciu Split
     description: Componentă grafică ce vizualizează cele 5 etape ale laminării de sprâncene, diferențiind etapele ocupate de cele libere/intercalabile.

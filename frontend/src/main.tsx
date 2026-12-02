@@ -1,5 +1,6 @@
 import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter, useLocation } from 'react-router';
 import '@fontsource-variable/playfair-display';
 import '@fontsource-variable/plus-jakarta-sans';
 import { BookingWizardPage } from './pages/public/BookingWizardPage';
@@ -12,6 +13,7 @@ import { ApiError } from './booking-api';
 import { StaffLoginPage } from './pages/admin/StaffLoginPage';
 import { getSession, staffLogout, type Staff } from './staff-api';
 import { isStaffRoute, staffRoutes, type StaffRoute } from './staff-routes';
+import { HistoryNavButtons } from './components/common/HistoryNavButtons';
 import './styles.css';
 
 const ReceptionCalendarPage = lazy(() => import('./pages/admin/ReceptionCalendarPage')
@@ -87,17 +89,21 @@ function App() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     sessionStorage.setItem('beauty-theme', dark ? 'dark' : 'light');
   }, [dark]);
-  const path = location.pathname.replace(/\/+$/, '');
+  const path = useLocation().pathname.replace(/\/+$/, '');
+  const staffPage = path.startsWith('/staff/');
+  const clientAccess = path === '/login' || path === '/cont';
   return <>
-    <div className={path.startsWith('/staff/') ? 'public-toolbar staff-toolbar' : 'public-toolbar'}>
+    <header className={staffPage ? 'public-toolbar staff-toolbar' : 'public-toolbar'}>
+      <HistoryNavButtons />
+      {(clientAccess || staffPage) && <a className="secondary-button" href="/">← Pagina de programare</a>}
       <button type="button" className="secondary-button" onClick={() => setDark(current => !current)}>
         {dark ? '☀ Mod luminos' : '☾ Mod întunecat'}
       </button>
-    </div>
+    </header>
     {path === '/staff/login' ? <StaffLoginPage /> :
       isStaffRoute(path) ? <StaffArea path={path} /> :
       path === '/cont/resetare-parola' ? <ClientPasswordResetPage /> :
-      path === '/cont' ? <ClientAccountPage /> : path === '/programare' ? <ManageBookingPage /> :
+      clientAccess ? <ClientAccountPage /> : path === '/programare' ? <ManageBookingPage /> :
       path === '/confirmare' ? <ConfirmBookingPage /> :
       path === '/oferta' ? <WaitlistOfferPage /> : <BookingWizardPage />}
   </>;
@@ -105,6 +111,8 @@ function App() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
   </StrictMode>,
 );

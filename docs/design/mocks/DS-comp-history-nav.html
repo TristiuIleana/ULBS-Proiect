@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigare Beauty Studio</title>
+<!-- Așezare confirmată la 2026-12-02. -->
+<style>
+  :root { color-scheme: light dark; --background: #faf7f2; --text: #2b2523; --border: #d5cbc0; --hover: #efe9e2; }
+  @media (prefers-color-scheme: dark) {
+    :root { --background: #1a1716; --text: #f5f2eb; --border: #4d433e; --hover: #3a332f; }
+  }
+  body { margin: 16px; background: var(--background); color: var(--text); font: 14px 'Plus Jakarta Sans', system-ui, sans-serif; }
+  section { width: min(740px, 100%); margin: 0 auto 24px; }
+  header, nav { display: flex; align-items: center; gap: 8px; }
+  header { flex-wrap: wrap; justify-content: flex-end; }
+  button, a { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: inherit; font: 600 12px 'Plus Jakarta Sans', system-ui, sans-serif; text-decoration: none; }
+  button:hover, a:hover { background: var(--hover); }
+  @media (max-width: 480px) {
+    header, nav { gap: 4px; }
+    a { padding-inline: 8px; }
+    nav button { min-width: 32px; justify-content: center; padding-inline: 8px; }
+  }
+</style>
+<section>
+  <h2>Pagina publică</h2>
+  <header>
+    <nav aria-label="Istoric navigare">
+      <button type="button" aria-label="Înapoi">←</button>
+      <button type="button" aria-label="Înainte">→</button>
+    </nav>
+    <button type="button">☾ Mod întunecat</button>
+  </header>
+</section>
+<section>
+  <h2>Autentificare și personal</h2>
+  <header>
+    <nav aria-label="Istoric navigare">
+      <button type="button" aria-label="Înapoi">←</button>
+      <button type="button" aria-label="Înainte">→</button>
+    </nav>
+    <a href="/">← Pagina de programare</a>
+    <button type="button">☾ Mod întunecat</button>
+  </header>
+</section>
+</html>

@@ -1,8 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const screenshots = process.env.NAVIGATION_SCREENSHOT_DIR;
+
+async function checkToolbarThemes(page: Page, screen?: string) {
+  const toolbar = page.locator('.public-toolbar');
+  const toggle = toolbar.getByRole('button', { name: /Mod (întunecat|luminos)/ });
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ['light', 'dark']) {
+      if (await page.locator('html').getAttribute('data-theme') !== theme) await toggle.click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if (screenshots && screen) {
+        mkdirSync(screenshots, { recursive: true });
+        await toolbar.screenshot({ path: join(screenshots,
+          `DS-comp-history-nav.${screen}.${theme}${width === 390 ? '.mobile' : ''}.png`) });
+      }
+    }
+  }
+}
 
 test('moves backward and forward between booking and client access using the toolbar', async ({ page }) => {
   await page.route('**/api/client/account', route => route.fulfill({ status: 401, json: {} }));
@@ -35,21 +53,7 @@ for (const path of ['/', '/login', '/cont', '/staff/login']) {
     if (path === '/') await expect(booking).toHaveCount(0);
     else await expect(booking).toHaveAttribute('href', '/');
 
-    const name = path === '/' ? 'public' : path.slice(1).replace('/', '-');
-    for (const width of [1280, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const theme of ['light', 'dark']) {
-        const toggle = toolbar.getByRole('button', { name: /Mod (întunecat|luminos)/ });
-        if (await page.locator('html').getAttribute('data-theme') !== theme) await toggle.click();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-        if (screenshots && path !== '/login') {
-          mkdirSync(screenshots, { recursive: true });
-          await toolbar.screenshot({ path: join(screenshots,
-            `DS-comp-history-nav.${name}.${theme}${width === 390 ? '.mobile' : ''}.png`) });
-        }
-      }
-    }
+    await checkToolbarThemes(page, path === '/login' ? undefined : path === '/' ? 'public' : path.slice(1).replace('/', '-'));
     if (path !== '/') {
       await booking.click();
       await expect(page).toHaveURL(/\/$/);
@@ -86,6 +90,7 @@ test('navigates between booking and the staff panel and offers booking after log
 
   const booking = page.getByRole('link', { name: '← Pagina de programare', exact: true });
   await expect(booking).toHaveAttribute('href', '/');
+  await checkToolbarThemes(page, 'staff-panel');
   await page.getByRole('button', { name: 'Înapoi', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole('button', { name: 'Înainte', exact: true }).click();

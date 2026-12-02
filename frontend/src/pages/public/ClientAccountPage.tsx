@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { ApiError, fetchAccount, post } from '../../booking-api';
 import type { Account, AccountBooking } from '../../booking-api';
@@ -38,6 +39,7 @@ function BookingList({ title, bookings, upcoming }: { title: string; bookings: A
 }
 
 export function ClientAccountPage() {
+  const navigate = useNavigate();
   const [account, setAccount] = useState<Account | null>();
   const [verifyToken, setVerifyToken] = useState(() => new URLSearchParams(location.search).get('token'));
   const [access, setAccess] = useState<'client' | 'staff'>('client');
@@ -186,7 +188,7 @@ export function ClientAccountPage() {
       <p>Confirmă adresa pentru a activa contul și a accesa programările asociate.</p>
       <button className="primary-button" type="button" disabled={pending} onClick={() => void action(async () => {
         await post('/api/client/verify', { token: verifyToken });
-        history.replaceState(null, '', '/cont');
+        navigate('/cont', { replace: true });
         setVerifyToken(null);
         setAccount(await fetchAccount());
       })}>{pending ? 'Se confirmă…' : 'Confirmă adresa'}</button>
