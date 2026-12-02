@@ -14,6 +14,47 @@ test('protects a direct request for an internal document', async ({ request }) =
   expect(response.headers().location).toBe('/staff/login');
 });
 
+test('downloads a personal agenda with only an unexpired pending visit', async ({ page, request }) => {
+  const date = '2026-12-04';
+  const now = new Date(`${date}T07:00:00Z`);
+  const specialist = { id: 'specialist', firstName: 'Ana', specialistCategory: 'MAKEUP' };
+  const appointment = {
+    id: 'pending', specialistId: specialist.id, startTime: `${date}T08:00:00Z`, endTime: `${date}T09:00:00Z`,
+    status: 'PENDING_CONFIRMATION', exportUntil: now.getTime() + 60 * 60_000, canMarkNoShow: false,
+    contact: { firstName: 'Clientă', lastName: 'Test' }, service: { name: 'Make-up' }, specialist, stages: [],
+  };
+  const entry = await (await request.get('/staff/login')).text();
+  await page.route('**/staff/agenda', route => route.fulfill({ contentType: 'text/html', body: entry }));
+  await page.route('**/api/staff/session', route => route.fulfill({ json: { ...specialist, role: 'SPECIALIST' } }));
+  await page.route('**/api/staff/appointments?**', route => {
+    const selected = new URL(route.request().url()).searchParams.get('date');
+    const appointments = selected === date ? [appointment] : [{ ...appointment, status: 'CANCELLED', exportUntil: null }];
+    return route.fulfill({ json: { specialists: [specialist], appointments, fullDays: [], timeBlocks: [] } });
+  });
+  await page.route('**/api/staff/calendar.ics?**', route => route.fulfill({
+    contentType: 'text/calendar', headers: { 'Content-Disposition': 'attachment; filename="agenda.ics"' },
+    body: ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Beauty Studio//Personal//RO', 'BEGIN:VEVENT', 'UID:pending',
+      'DTSTAMP:20261204T070000Z', 'DTSTART:20261204T080000Z', 'DTEND:20261204T090000Z',
+      'STATUS:TENTATIVE', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n'),
+  }));
+  await page.clock.setFixedTime(now);
+  await page.goto('/staff/agenda');
+  const download = page.getByRole('link', { name: 'Descarcă .ics' });
+  for (const view of ['day', 'week']) {
+    if (view === 'week') await page.getByRole('button', { name: 'Săptămână', exact: true }).click();
+    await expect(download).toHaveAttribute('href', new RegExp(`view=${view}`));
+    const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
+    expect(file.suggestedFilename()).toBe('agenda.ics');
+    const { readFile } = await import('node:fs/promises');
+    expect(await readFile(await file.path(), 'utf8')).toContain('STATUS:TENTATIVE');
+  }
+  await page.getByRole('button', { name: 'Zi', exact: true }).click();
+  await expect(page.getByText('Programată · în așteptarea confirmării')).toBeVisible();
+  await page.getByLabel('Data calendarului').fill('2026-12-05');
+  await expect(page.getByText('Anulată', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Descarcă .ics' })).toBeDisabled();
+});
+
 for (const { email, password, route, screen } of [
   { email: 'ioana@admin.com', password: ioanaPassword, route: '/staff/receptie', screen: 'DS-adm-calendar' },
   { email: 'ana@admin.com', password: anaPassword, route: '/staff/agenda', screen: 'DS-emp-calendar' },

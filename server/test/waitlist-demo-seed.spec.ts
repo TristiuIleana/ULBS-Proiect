@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import request = require('supertest');
 import { AppModule } from '../src/app.module';
+import { seedWaitlistDemo } from '../prisma/waitlist-demo';
 import { AvailabilityService } from '../src/modules/availability/availability.service';
 import { PrismaService } from '../src/modules/prisma/prisma.service';
 
@@ -112,4 +113,50 @@ integration('Waitlist demonstration seed', () => {
       for (const { id, passwordHash } of staff) await db.user.update({ where: { id }, data: { passwordHash } });
     }
   }, 90_000);
+
+  it('prioritizes 4 December and repairs eligible demo appointments while preserving a conflicting booking', async () => {
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-30T10:00:00Z'));
+    const staff = await db.user.findMany({ where: { role: { in: ['ADMIN', 'SPECIALIST'] } }, orderBy: { role: 'asc' } });
+    const specialists = staff.map(person => ({ id: person.id, category: person.specialistCategory! }));
+    const ana = specialists.find(person => person.category === 'MAKEUP')!;
+    const date = '2026-12-04';
+    const conflictingNote = 'Programare existentă peste demo';
+    try {
+      const dates = await seedWaitlistDemo(db, specialists);
+      expect(dates).toHaveLength(3);
+      expect(dates).toContain(date);
+      const visits = await db.appointment.findMany({ where: { notes: demo, specialistId: ana.id }, include: { stages: true } });
+      const repaired = visits.find(visit => visit.startTime.toISOString().startsWith(date))!;
+      const blocked = visits.find(visit => !visit.startTime.toISOString().startsWith(date))!;
+      const ids = [repaired.id, blocked.id];
+      await db.$transaction([
+        db.appointment.updateMany({ where: { id: { in: ids } }, data: { status: 'COMPLETED', autoCompletedAt: new Date() } }),
+        db.appointmentStage.updateMany({ where: { appointmentId: { in: ids } }, data: { status: 'COMPLETED' } }),
+      ]);
+      const existing = await db.appointment.create({ data: {
+        specialistId: blocked.specialistId, serviceId: blocked.serviceId, startTime: blocked.startTime, endTime: blocked.endTime,
+        totalPriceRon: blocked.totalPriceRon, status: 'CONFIRMED', notes: conflictingNote,
+        guestFirstName: 'Test', guestLastName: 'Waitlist', guestPhone: '0700000000',
+        stages: { create: { specialistId: blocked.specialistId, stageOrder: 1, isBusy: true,
+          startTime: blocked.startTime, endTime: blocked.endTime, status: 'CONFIRMED' } },
+      } });
+      expect(await seedWaitlistDemo(db, specialists)).toContain(date);
+      expect(await db.appointment.findUniqueOrThrow({ where: { id: repaired.id }, include: { stages: true } }))
+        .toMatchObject({ status: 'CONFIRMED', autoCompletedAt: null, stages: [{ status: 'CONFIRMED' }] });
+      expect(await db.appointment.findUniqueOrThrow({ where: { id: blocked.id } })).toMatchObject({ status: 'COMPLETED' });
+      expect(await db.appointment.findUnique({ where: { id: existing.id } })).toEqual(existing);
+      for (const specialist of specialists) {
+        const services = await db.service.findMany({ where: { category: specialist.category, isActive: true } });
+        for (const { id } of services) {
+          const response = await request(app.getHttpServer()).get('/api/availability/days')
+            .query({ specialistId: specialist.id, serviceId: id, date }).expect(200);
+          expect(response.body.days[0]).toMatchObject({ date, status: 'full', morning: { free: 0 }, afternoon: { free: 0 } });
+        }
+      }
+    } finally {
+      clock.mockRestore();
+      await db.appointment.deleteMany({ where: { notes: { in: [demo, conflictingNote] } } });
+      await db.scheduleOverride.deleteMany({ where: { reason: demo } });
+    }
+  }, 30_000);
 });

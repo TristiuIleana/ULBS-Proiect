@@ -127,6 +127,47 @@ integration('Sprint 4 staff and reception', () => {
     expect(exported.text).not.toContain(anaId);
   });
 
+  it('shows future visits as active and exports unexpired pending visits only from the personal agenda', async () => {
+    const now = Date.now();
+    const addVisit = async (status: 'PENDING_CONFIRMATION' | 'COMPLETED' | 'CANCELLED', hour: number, createdAt: number) => {
+      const { id } = await db.appointment.create({ data: {
+        specialistId: ana.id, serviceId: makeup, status, createdAt: new Date(createdAt),
+        startTime: new Date(Date.UTC(2098, 3, 25, hour)), endTime: new Date(Date.UTC(2098, 3, 25, hour + 1)),
+        totalPriceRon: 75, guestFirstName: 'Test', guestLastName: 'Calendar', guestPhone: '0700000000',
+        guestEmail: `${randomUUID()}@example.test`,
+      } });
+      created.push(id);
+      return id;
+    };
+    const pending = await addVisit('PENDING_CONFIRMATION', 7, now);
+    const expired = await addVisit('PENDING_CONFIRMATION', 8, now - 60 * 60_000);
+    const cancelled = await addVisit('CANCELLED', 9, now);
+    const prematurelyCompleted = await addVisit('COMPLETED', 10, now);
+    const employee = await login('ana@admin.com');
+    const admin = await login('ioana@admin.com');
+    const date = '2098-04-25';
+    const detail = await employee.get(`/api/staff/appointments/${prematurelyCompleted}`).expect(200);
+    expect(detail.body).toMatchObject({ status: 'CONFIRMED', canMarkNoShow: false });
+    for (const view of ['day', 'week']) {
+      const list = await employee.get('/api/staff/appointments').query({ date, view }).expect(200);
+      expect(list.body.appointments).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: prematurelyCompleted, status: 'CONFIRMED' }),
+        expect.objectContaining({ id: pending, status: 'PENDING_CONFIRMATION' }),
+        expect.objectContaining({ id: expired, status: 'CANCELLED' }),
+      ]));
+      const file = await employee.get('/api/staff/calendar.ics').query({ date, view }).expect(200);
+      expect(file.headers['content-type']).toMatch(/^text\/calendar/);
+      expect(file.headers['content-disposition']).toMatch(/attachment.*\.ics/);
+      const events = file.text.split('BEGIN:VEVENT\r\n').slice(1);
+      expect(events).toHaveLength(2);
+      expect(events.find(event => event.includes(pending))).toContain('STATUS:TENTATIVE\r\n');
+      expect(file.text).toContain(prematurelyCompleted);
+      expect(file.text).not.toContain(expired);
+      expect(file.text).not.toContain(cancelled);
+    }
+    await admin.get('/api/staff/reception/calendar.ics').query({ date }).expect(404);
+  });
+
   it('synchronizes exactly at end time across concurrent calendar and report reads, then accepts a same-day correction', async () => {
     const now = Date.parse('2094-05-14T10:00:00Z');
     const fixture = async (end: number) => {
