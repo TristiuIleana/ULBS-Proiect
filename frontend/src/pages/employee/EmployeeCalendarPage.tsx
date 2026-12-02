@@ -62,13 +62,15 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
   }, [reception, query, revision, specialistId]);
 
   useEffect(() => {
-    const next = calendar?.appointments.reduce((end, row) => row.status === 'CONFIRMED'
-      ? Math.min(end, Date.parse(row.endTime)) : end, Infinity);
+    const next = calendar?.appointments.reduce((end, row) => {
+      const deadline = reception && row.status === 'CONFIRMED' ? Date.parse(row.endTime) : row.exportUntil;
+      return Math.min(end, deadline ?? Infinity);
+    }, Infinity);
     if (next === undefined || !Number.isFinite(next)) return;
     const timer = window.setTimeout(() => setRevision(value => value + 1),
       Math.max(1_000, Math.min(next - Date.now(), 2_147_483_647)));
     return () => window.clearTimeout(timer);
-  }, [calendar]);
+  }, [calendar, reception]);
 
   useEffect(() => {
     if (dialog?.type !== 'ical') return;
@@ -158,8 +160,13 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
   const shortDateLabel = shortCalendarDateFormat.format(selectedDate);
   const snapshot = dialog && 'appointment' in dialog ? dialog.appointment : null;
   const selected = calendar?.appointments.find(appointment => appointment.id === snapshot?.id) ?? snapshot;
-  const mayManage = reception && selected?.status === 'CONFIRMED' && Date.parse(selected.endTime) > Date.now();
+  const now = Date.now();
+  const mayManage = reception && selected?.status === 'CONFIRMED' && Date.parse(selected.endTime) > now;
   const mayMark = selected?.canMarkNoShow && studioDate(new Date(selected.endTime)) === studioDate();
+  const canDownload = calendar?.appointments.some(row => reception
+    ? row.status === 'CONFIRMED' : row.exportUntil !== null && row.exportUntil > now);
+  const visitLabel = (status: Appointment['status']) => !reception && status === 'PENDING_CONFIRMATION'
+    ? 'Programată · în așteptarea confirmării' : visitLabels[status];
   const splitStageLabel = (stage: Appointment['stages'][number]) =>
     `${studioTime(stage.startTime)}–${studioTime(stage.endTime)} ${stage.isBusy ? 'Ocupat' : 'Liber'}`;
 
@@ -207,7 +214,7 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
           {reception && <button className="secondary-button" onClick={() => open({ type: 'block' })}>Blochează interval</button>}
           {reception && <button className="secondary-button" onClick={() => open({ type: 'waitlist' })}>Waitlist</button>}
           <button className="secondary-button" onClick={() => open({ type: 'ical' })}>Abonare iCal</button>
-          {calendar?.appointments.some(row => row.status === 'CONFIRMED')
+          {canDownload
             ? <a className="secondary-button staff-download" href={calendarUrl(reception, '/calendar.ics', query)} download>Descarcă .ics</a>
             : <button className="secondary-button" disabled>Descarcă .ics</button>}
         </div>
@@ -245,7 +252,7 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
               onClick={() => open({ type: 'detail', appointment: row })}>
               <span className="staff-visit-time">{studioTime(row.startTime)}–{studioTime(row.endTime)}</span>
               <strong>{row.service.name}</strong><span>{contactName(row)}</span>
-              <span className="staff-badge" data-status={row.status}>{visitLabels[row.status]}</span>
+              <span className="staff-badge" data-status={row.status}>{visitLabel(row.status)}</span>
               {row.stages.length > 1 && <span className="staff-stages">{row.stages.map(stage => <span
                 key={stage.startTime} data-busy={stage.isBusy}>{splitStageLabel(stage)}</span>)}</span>}
             </button>)}
@@ -293,7 +300,7 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
         <dt>Telefon</dt><dd>{selected.contact.phone || '—'}</dd>
         <dt>E-mail</dt><dd>{selected.contact.email || '—'}</dd>
         <dt>Notițe</dt><dd>{selected.notes || '—'}</dd>
-        <dt>Stare</dt><dd>{visitLabels[selected.status]}</dd>
+        <dt>Stare</dt><dd>{visitLabel(selected.status)}</dd>
       </dl>
       {dialogError && <p role="alert" className="staff-error">{dialogError}</p>}
       <div className="staff-controls">

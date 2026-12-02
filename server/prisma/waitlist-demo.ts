@@ -9,6 +9,7 @@ const opening = '09:00';
 const closing = '17:00';
 const dayLimit = 3;
 const searchDays = 28;
+const demonstrationDate = '2026-12-04';
 const minuteMs = 60_000;
 const dayMs = 24 * 60 * minuteMs;
 const guests = ['Mara', 'Irina', 'Sonia', 'Clara', 'Daria', 'Alina', 'Iris', 'Oana'];
@@ -45,13 +46,55 @@ async function isFull(availability: AvailabilityService, tx: Prisma.TransactionC
   return choices.some(slots => slots.length > 0) && choices.every(slots => slots.every(slot => !slot.available));
 }
 
+async function restoreFutureAppointments(availability: AvailabilityService, tx: Prisma.TransactionClient,
+  specialistIds: string[], now: number) {
+  const visits = await tx.appointment.findMany({
+    where: { specialistId: { in: specialistIds }, notes: marker, status: 'COMPLETED', endTime: { gt: new Date(now) } },
+    select: { id: true, specialistId: true, startTime: true, endTime: true,
+      stages: { where: { isBusy: true }, select: { startTime: true, endTime: true } } },
+    orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
+  });
+  for (const visit of visits) {
+    if (!visit.stages.length) continue;
+    const date = availability.toLocalIso(visit.startTime.getTime()).slice(0, 10);
+    const shift = await availability.resolveShiftWindow(visit.specialistId, date, tx);
+    if (!shift || visit.startTime.getTime() < shift.startMs || visit.endTime.getTime() > shift.endMs) continue;
+    const overlaps = visit.stages.map(stage => ({ startTime: { lt: stage.endTime }, endTime: { gt: stage.startTime } }));
+    const [occupied, offer, timeBlock] = await Promise.all([
+      tx.appointmentStage.findFirst({
+        where: { specialistId: visit.specialistId, isBusy: true, status: { in: ['CONFIRMED', 'PENDING_CONFIRMATION'] },
+          appointmentId: { not: visit.id }, OR: overlaps },
+        select: { appointmentId: true },
+      }),
+      tx.waitlistOfferStage.findFirst({
+        where: { entry: { specialistId: visit.specialistId, status: 'NOTIFIED' }, OR: overlaps },
+        select: { id: true },
+      }),
+      tx.staffTimeBlock.findFirst({
+        where: { specialistId: visit.specialistId, startTime: { lt: visit.endTime }, endTime: { gt: visit.startTime } },
+        select: { id: true },
+      }),
+    ]);
+    if (occupied || offer || timeBlock) continue;
+    await tx.appointment.update({ where: { id: visit.id }, data: { status: 'CONFIRMED', autoCompletedAt: null } });
+    await tx.appointmentStage.updateMany({ where: { appointmentId: visit.id }, data: { status: 'CONFIRMED' } });
+  }
+}
+
 export async function seedWaitlistDemo(prisma: PrismaService, specialists: Specialist[]) {
   const availability = new AvailabilityService(prisma);
-  const today = Date.parse(availability.toLocalIso(Date.now()).slice(0, 10) + 'T00:00:00Z');
+  const now = Date.now();
+  const today = availability.toLocalIso(now).slice(0, 10);
+  const civilToday = Date.parse(today + 'T00:00:00Z');
+  const rollingDates = Array.from({ length: searchDays }, (_, index) =>
+    new Date(civilToday + (index + 1) * dayMs).toISOString().slice(0, 10));
+  const dates = demonstrationDate > today
+    ? [demonstrationDate, ...rollingDates.filter(date => date !== demonstrationDate)] : rollingDates;
   const specialistIds = specialists.map(person => person.id);
   return prisma.$transaction(async tx => {
     // Use the same specialist locks and order as the staff seed and reservation paths.
     for (const { id } of specialists) await lockSpecialist(tx, id);
+    await restoreFutureAppointments(availability, tx, specialistIds, now);
     const services = await tx.service.findMany({
       where: { isActive: true, category: { in: specialists.map(person => person.category) } },
       orderBy: { id: 'asc' }, include: { stages: { orderBy: { stageOrder: 'asc' } } },
@@ -60,8 +103,8 @@ export async function seedWaitlistDemo(prisma: PrismaService, specialists: Speci
       service.category === person.category && service.stages.length > 0 && service.totalDurationMinutes > 0) }));
     const reusable: string[] = [];
     const empty: string[] = [];
-    for (let offset = 1; offset <= searchDays && reusable.length < dayLimit; offset++) {
-      const date = new Date(today + offset * dayMs).toISOString().slice(0, 10);
+    for (const date of dates) {
+      if (reusable.length === dayLimit) break;
       const shift = availability.buildShiftWindow(date, opening, closing);
       const day = availability.buildShiftWindow(date, '00:00', '23:59');
       const [overrides, appointments, requests] = await Promise.all([
@@ -73,7 +116,8 @@ export async function seedWaitlistDemo(prisma: PrismaService, specialists: Speci
       ]);
       const demoDay = overrides.length === specialists.length && overrides.every(row =>
         row.reason === marker && row.isWorking && row.startTime === opening && row.endTime === closing);
-      if (demoDay && appointments.every(row => row.notes === marker && row.status === AppointmentStatus.CONFIRMED)) {
+      if (demoDay && appointments.every(row => row.notes === marker
+        ? row.status === AppointmentStatus.CONFIRMED : row.status === AppointmentStatus.CANCELLED)) {
         const full = await Promise.all(calendars.map(person =>
           isFull(availability, tx, person.id, shift, person.services)));
         if (full.every(Boolean)) reusable.push(date);

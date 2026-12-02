@@ -170,10 +170,10 @@ designs:
   # ==========================================
   - id: DS-emp-calendar
     name: Calendar Personal Angajat
-    description: Agenda proprie pe zi sau săptămână, cu data lângă selector și buton cu dată scurtă pentru revenire la ziua curentă, detalii clientă, finalizare automată, corectarea neprezentărilor proprii în aceeași zi, export iCalendar și URL privat de abonare.
+    description: Agenda proprie pe zi sau săptămână, cu data lângă selector și buton cu dată scurtă pentru revenire la ziua curentă, detalii clientă, finalizare automată, corectarea neprezentărilor proprii în aceeași zi, export iCalendar al programărilor active și URL privat de abonare.
     kind: screen
     source: frontend/src/pages/employee/EmployeeCalendarPage.tsx
-    screenshots: [screens/DS-emp-calendar.light.png, screens/DS-emp-calendar.dark.png, screens/DS-emp-calendar.light.mobile.png, screens/DS-emp-calendar.dark.mobile.png, screens/DS-emp-calendar-subscription.light.png, screens/DS-emp-calendar-subscription.dark.png, screens/DS-emp-calendar-subscription.dark.mobile.png]
+    screenshots: [screens/DS-emp-calendar.light.png, screens/DS-emp-calendar.dark.png, screens/DS-emp-calendar.light.mobile.png, screens/DS-emp-calendar.dark.mobile.png, screens/DS-emp-calendar.pending.light.png, screens/DS-emp-calendar.pending.dark.png, screens/DS-emp-calendar-subscription.light.png, screens/DS-emp-calendar-subscription.dark.png, screens/DS-emp-calendar-subscription.dark.mobile.png]
     design_ref: mocks/DS-emp-schedule.html
     status: implemented
 

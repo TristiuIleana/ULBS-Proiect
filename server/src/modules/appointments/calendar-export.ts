@@ -1,5 +1,5 @@
 type CalendarEvent = { id: string; startTime: Date; endTime: Date; updatedAt: Date;
-  service: { name: string }; specialist: { firstName: string } };
+  service: { name: string }; specialist: { firstName: string }; tentative?: boolean };
 
 const stamp = (value: Date) => value.toISOString().replace(/[-:]|\.\d{3}/g, '');
 const text = (value: string) => value.replace(/\\/g, '\\\\').replace(/\r\n|[\r\n]/g, '\\n')
@@ -27,7 +27,9 @@ export function serializeCalendar(events: CalendarEvent[]) {
   for (const event of events) {
     lines.push('BEGIN:VEVENT', `UID:${event.id}@beautystudio.local`, `DTSTAMP:${stamp(event.updatedAt)}`,
       `DTSTART:${stamp(event.startTime)}`, `DTEND:${stamp(event.endTime)}`,
-      `SUMMARY:${text(`${event.service.name} · ${event.specialist.firstName}`)}`, 'END:VEVENT');
+      `SUMMARY:${text(`${event.service.name} · ${event.specialist.firstName}`)}`);
+    if (event.tentative) lines.push('STATUS:TENTATIVE');
+    lines.push('END:VEVENT');
   }
   return [...lines, 'END:VCALENDAR', ''].map(fold).join('\r\n');
 }

@@ -8,51 +8,82 @@ const anaPassword = process.env.ANA_SEED_PASSWORD;
 const screenshots = process.env.STAFF_SCREENSHOT_DIR;
 const icalScreenshots = process.env.ICAL_SCREENSHOT_DIR;
 
+function isolatedSql(databaseUrl: string, sql: string) {
+  const database = new URL(databaseUrl);
+  const container = process.env.BOOKING_E2E_POSTGRES_CONTAINER;
+  const user = decodeURIComponent(database.username);
+  const name = decodeURIComponent(database.pathname.slice(1));
+  return execFileSync(container ? 'docker' : 'psql', container
+    ? ['exec', '-i', container, 'psql', '-XAt', '-U', user, '-d', name, '-v', 'ON_ERROR_STOP=1']
+    : ['-XAt', '-v', 'ON_ERROR_STOP=1'], {
+    env: { ...process.env, ...(!container ? { PGHOST: database.hostname, PGPORT: database.port || '5432',
+      PGDATABASE: name, PGUSER: user, PGPASSWORD: decodeURIComponent(database.password) } : {}) },
+    input: sql, encoding: 'utf8',
+  }).trim();
+}
+
 test('protects a direct request for an internal document', async ({ request }) => {
   const response = await request.get('/staff/receptie', { maxRedirects: 0 });
   expect(response.status()).toBe(303);
   expect(response.headers().location).toBe('/staff/login');
 });
 
-test('downloads a personal agenda with only an unexpired pending visit', async ({ page, request }) => {
-  const date = '2026-12-04';
-  const now = new Date(`${date}T07:00:00Z`);
-  const specialist = { id: 'specialist', firstName: 'Ana', specialistCategory: 'MAKEUP' };
-  const appointment = {
-    id: 'pending', specialistId: specialist.id, startTime: `${date}T08:00:00Z`, endTime: `${date}T09:00:00Z`,
-    status: 'PENDING_CONFIRMATION', exportUntil: now.getTime() + 60 * 60_000, canMarkNoShow: false,
-    contact: { firstName: 'Clientă', lastName: 'Test' }, service: { name: 'Make-up' }, specialist, stages: [],
-  };
-  const entry = await (await request.get('/staff/login')).text();
-  await page.route('**/staff/agenda', route => route.fulfill({ contentType: 'text/html', body: entry }));
-  await page.route('**/api/staff/session', route => route.fulfill({ json: { ...specialist, role: 'SPECIALIST' } }));
-  await page.route('**/api/staff/appointments?**', route => {
-    const selected = new URL(route.request().url()).searchParams.get('date');
-    const appointments = selected === date ? [appointment] : [{ ...appointment, status: 'CANCELLED', exportUntil: null }];
-    return route.fulfill({ json: { specialists: [specialist], appointments, fullDays: [], timeBlocks: [] } });
-  });
-  await page.route('**/api/staff/calendar.ics?**', route => route.fulfill({
-    contentType: 'text/calendar', headers: { 'Content-Disposition': 'attachment; filename="agenda.ics"' },
-    body: ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Beauty Studio//Personal//RO', 'BEGIN:VEVENT', 'UID:pending',
-      'DTSTAMP:20261204T070000Z', 'DTSTART:20261204T080000Z', 'DTEND:20261204T090000Z',
-      'STATUS:TENTATIVE', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n'),
-  }));
-  await page.clock.setFixedTime(now);
-  await page.goto('/staff/agenda');
-  const download = page.getByRole('link', { name: 'Descarcă .ics' });
-  for (const view of ['day', 'week']) {
-    if (view === 'week') await page.getByRole('button', { name: 'Săptămână', exact: true }).click();
-    await expect(download).toHaveAttribute('href', new RegExp(`view=${view}`));
-    const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
-    expect(file.suggestedFilename()).toBe('agenda.ics');
+test('downloads a personal agenda with only an unexpired pending visit', async ({ page }) => {
+  const databaseUrl = process.env.BOOKING_E2E_DATABASE_URL;
+  test.skip(!anaPassword || !databaseUrl, 'Requires the seed account and isolated PostgreSQL.');
+  const pendingId = randomUUID();
+  const cancelledId = randomUUID();
+  const date = '2098-04-25';
+  const cancelledDate = '2098-04-26';
+  const psql = (sql: string) => isolatedSql(databaseUrl!, sql);
+  try {
+    psql(`
+      INSERT INTO appointments (id, specialist_id, service_id, start_time, end_time, total_price_ron,
+        guest_first_name, guest_last_name, guest_phone, guest_email, status)
+      SELECT visits.id::uuid, users.id, '00000000-0000-0000-0000-000000000004',
+        starts_at::timestamptz, starts_at::timestamptz + interval '75 minutes',
+        150, 'Clientă', 'Test export', '0700000000', visits.id || '@example.test', status::"AppointmentStatus"
+      FROM (VALUES ('${pendingId}', '${date}T08:00:00Z', 'PENDING_CONFIRMATION'),
+        ('${cancelledId}', '${cancelledDate}T08:00:00Z', 'CANCELLED')) AS visits(id, starts_at, status)
+      CROSS JOIN users WHERE users.role = 'SPECIALIST' AND users.specialist_category = 'MAKEUP';
+    `);
+    await page.goto('/staff/login');
+    await page.getByLabel('E-mail').fill('ana@admin.com');
+    await page.getByLabel('Parolă').fill(anaPassword!);
+    await page.getByRole('button', { name: 'Autentifică-te' }).click();
+    await expect(page).toHaveURL(/\/staff\/agenda$/);
+    await page.getByLabel('Data calendarului').fill(date);
+    const download = page.getByRole('link', { name: 'Descarcă .ics' });
     const { readFile } = await import('node:fs/promises');
-    expect(await readFile(await file.path(), 'utf8')).toContain('STATUS:TENTATIVE');
+    for (const view of ['day', 'week']) {
+      if (view === 'week') await page.getByRole('button', { name: 'Săptămână', exact: true }).click();
+      await expect(download).toHaveAttribute('href', new RegExp(`view=${view}`));
+      const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
+      expect(file.suggestedFilename()).toMatch(new RegExp(`^beauty-studio-.*-${view}\\.ics$`));
+      const calendar = await readFile(await file.path(), 'utf8');
+      expect(calendar).toContain('STATUS:TENTATIVE');
+      expect(calendar).toContain(pendingId);
+      expect(calendar).not.toContain(cancelledId);
+    }
+    await page.getByRole('button', { name: 'Zi', exact: true }).click();
+    const pendingLabel = page.getByText('Programată · în așteptarea confirmării');
+    await expect(pendingLabel).toBeVisible();
+    const calendarScreens = process.env.AGENDA_PENDING_SCREENSHOT_DIR;
+    if (calendarScreens) {
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await page.screenshot({ path: join(calendarScreens, 'DS-emp-calendar.pending.light.png') });
+      await page.getByRole('button', { name: /Mod întunecat/ }).click();
+      await page.screenshot({ path: join(calendarScreens, 'DS-emp-calendar.pending.dark.png') });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(pendingLabel).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.getByLabel('Data calendarului').fill(cancelledDate);
+    await expect(page.getByText('Anulată', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Descarcă .ics' })).toBeDisabled();
+  } finally {
+    psql(`DELETE FROM appointments WHERE id IN ('${pendingId}', '${cancelledId}');`);
   }
-  await page.getByRole('button', { name: 'Zi', exact: true }).click();
-  await expect(page.getByText('Programată · în așteptarea confirmării')).toBeVisible();
-  await page.getByLabel('Data calendarului').fill('2026-12-05');
-  await expect(page.getByText('Anulată', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Descarcă .ics' })).toBeDisabled();
 });
 
 for (const { email, password, route, screen } of [
@@ -183,17 +214,7 @@ test('shows automatic completion in Reception, Agenda and Reports and corrects a
   const databaseUrl = process.env.BOOKING_E2E_DATABASE_URL;
   test.skip(!ioanaPassword || !anaPassword || !databaseUrl, 'Requires the seed accounts and isolated PostgreSQL.');
   test.setTimeout(60_000);
-  const database = new URL(databaseUrl!);
-  const postgresContainer = process.env.BOOKING_E2E_POSTGRES_CONTAINER;
-  const postgresUser = decodeURIComponent(database.username);
-  const postgresDatabase = decodeURIComponent(database.pathname.slice(1));
-  const psql = (sql: string) => execFileSync(postgresContainer ? 'docker' : 'psql', postgresContainer
-    ? ['exec', '-i', postgresContainer, 'psql', '-XAt', '-U', postgresUser, '-d', postgresDatabase, '-v', 'ON_ERROR_STOP=1']
-    : ['-XAt', '-v', 'ON_ERROR_STOP=1'], {
-    env: { ...process.env, ...(!postgresContainer ? { PGHOST: database.hostname, PGPORT: database.port || '5432',
-      PGDATABASE: postgresDatabase, PGUSER: postgresUser, PGPASSWORD: decodeURIComponent(database.password) } : {}) },
-    input: sql, encoding: 'utf8',
-  }).trim();
+  const psql = (sql: string) => isolatedSql(databaseUrl!, sql);
   const ids = [randomUUID(), randomUUID(), randomUUID()];
   const names = ids.map(id => `Vizita test ${id.slice(0, 8)}`);
   const offsets = ['-3 hours', '-2 hours', '2 hours'];

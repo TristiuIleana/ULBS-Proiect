@@ -91,12 +91,12 @@ export class EmployeeCalendarController {
 
   @Get('appointments')
   list(@Query(strictBody) query: CalendarQuery, @CurrentStaff() user: StaffUser) {
-    return this.calendar.calendar(query.date, query.view, user.id);
+    return this.calendar.calendar(query.date, query.view, user.id, true);
   }
 
   @Get('appointments/:id')
   detail(@Param('id', ParseUUIDPipe) id: string, @CurrentStaff() user: StaffUser) {
-    return this.calendar.detail(id, user.id);
+    return this.calendar.detail(id, user.id, true);
   }
 
   @Post('appointments/:id/:action')
@@ -109,7 +109,7 @@ export class EmployeeCalendarController {
 
   @Get('calendar.ics')
   export(@Query(strictBody) query: CalendarQuery, @CurrentStaff() user: StaffUser, @Res() response: Response) {
-    return sendCalendar(response, this.calendar.export(query.date, query.view, user.id));
+    return sendCalendar(response, this.calendar.export(query.date, query.view, user.id, true));
   }
 }
 

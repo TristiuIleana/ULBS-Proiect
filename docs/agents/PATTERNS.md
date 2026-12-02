@@ -22,6 +22,9 @@
 - PATTERN-014 · Normalizează telefonul RO la limita formularului · candidate
 - PATTERN-015 · Returnează politica zilei împreună cu disponibilitatea · candidate
 
+### [Test database](patterns/test-database.md)
+- PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
+
 ---
 
 ## PATTERN-001 · Containerized server execution

@@ -12,6 +12,7 @@
 - D-008 · Alocarea Fidelizării și operațiile Admin · _superseded-by D-011_
 - D-011 · Fidelizare și marcarea vizitelor după rol · _superseded-by D-015_
 - D-006 · Gestiunea și blocarea rezervării online · _superseded-by D-018_
+- D-013 · Recepție Admin, Waitlist și export iCalendar · _superseded-by D-019_
 
 ---
 
@@ -53,6 +54,16 @@
 - **Rule:** Anularea și reprogramarea online sunt gratuite în zile normale cu cel puțin 24 h înainte. Ambele sunt blocate sub 24 h sau în orice Zi Full, cu mesaj de contactare a salonului. O anulare târzie înregistrată adaugă o marcare. La trei marcări rezervarea online se blochează până la resetarea lor de către Admin.
 - **Why:** Aplică politica salonului în gestiune și rezervare.
 - **Evidence:** Confirmarea planului Sprintului 3, Q-006.
+- **Source:** user · confidence high
+
+---
+
+## D-013 · Recepție Admin, Waitlist și export iCalendar
+- **Status:** superseded-by D-019
+- **Date:** 2026-11-27
+- **Rule:** Ioana creează la recepție programări direct CONFIRMED cu nume și telefon, gestionează anulările și mutările în Zi Full și sub 24 h și poate crea sau muta pentru clientele blocate online fără resetare. Waitlist la recepție permite consultarea și expedierea unei oferte active nestrimise cu prioritatea D-004. Descărcarea .ics include programările CONFIRMED din ziua sau săptămâna afișată. Ioana poate exporta una sau ambele agende. Ana poate exporta exclusiv propria agendă. Fluxurile publice respectă D-006, D-007, D-009 și D-010.
+- **Why:** Permite gestionarea programărilor la ghișeu și telefon și importul calendarului cu aceleași limite de acces ca în aplicație.
+- **Evidence:** Q-010, Q-011 și Q-012, cu rolurile precizate în ajustarea Sprintului 4.
 - **Source:** user · confidence high
 
 ---

@@ -16,7 +16,7 @@
 - D-009 · Fereastra și idempotența reminderelor
 - D-010 · Blocarea slotului și confirmarea programării prin e-mail
 - D-012 · Acces exclusiv și drepturi distincte pentru personal
-- D-013 · Recepție Admin, Waitlist și export iCalendar
+- D-019 · Recepție, Waitlist și descărcarea agendei personale
 - D-016 · Zile demonstrative pentru Waitlist
 - D-017 · Interval și conținut pentru abonarea la iCalendar
 
@@ -135,13 +135,14 @@
 
 ---
 
-## D-013 · Recepție Admin, Waitlist și export iCalendar
+## D-019 · Recepție, Waitlist și descărcarea agendei personale
 - **Status:** approved
-- **Date:** 2026-11-27
-- **Confirmed:** 2026-11-27
-- **Rule:** Ioana creează la recepție programări direct CONFIRMED cu nume și telefon, gestionează anulările și mutările în Zi Full și sub 24 h și poate crea sau muta pentru clientele blocate online fără resetare. Waitlist la recepție permite consultarea și expedierea unei oferte active nestrimise cu prioritatea D-004. Descărcarea .ics include programările CONFIRMED din ziua sau săptămâna afișată. Ioana poate exporta una sau ambele agende. Ana poate exporta exclusiv propria agendă. Fluxurile publice respectă D-006, D-007, D-009 și D-010.
-- **Why:** Permite gestionarea programărilor la ghișeu și telefon și importul calendarului cu aceleași limite de acces ca în aplicație.
-- **Evidence:** Q-010, Q-011 și Q-012, cu rolurile precizate în ajustarea Sprintului 4.
+- **Date:** 2026-12-02
+- **Confirmed:** 2026-12-02
+- **Rule:** Ioana creează la recepție programări direct `CONFIRMED` cu nume și telefon, gestionează anulările și mutările în Zi Full și sub 24 h și poate crea sau muta pentru clientele blocate online fără resetare. Waitlist la recepție permite consultarea și expedierea unei oferte active nestrimise, cu prioritatea D-004. Fluxurile publice respectă D-007, D-009, D-010 și D-018.
+  Descărcarea din Recepție include programările `CONFIRMED` din ziua sau săptămâna afișată, pentru una sau ambele specialiste. Descărcarea din Agenda mea include programările proprii încă neîncheiate din perioada afișată, confirmate sau în termenul de confirmare. Exportul marchează programările în termenul de confirmare cu `STATUS:TENTATIVE`. Agenda afișează ca „Confirmată” o programare marcată prematur `COMPLETED` până la ora de sfârșit. Abonarea iCal urmează D-017.
+- **Why:** Agenda personală poate fi descărcată și când perioada afișată conține numai rezervări în termenul de confirmare.
+- **Evidence:** Utilizatorul a aprobat planul și propunerea D-019 la 2026-12-02.
 - **Source:** user · confidence high
 
 ---

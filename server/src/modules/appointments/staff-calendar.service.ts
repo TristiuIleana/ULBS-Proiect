@@ -7,7 +7,7 @@ import { staffIdentities } from '../staff-access/staff-identities';
 import { WaitlistService } from '../waitlist/waitlist.service';
 import { AppointmentsService, savedStageTemplates } from './appointments.service';
 import { serializeCalendar } from './calendar-export';
-import { pendingConfirmationExpired } from './confirmation-deadline';
+import { confirmationDeadline, occupyingAppointment, pendingConfirmationExpired } from './confirmation-deadline';
 import { ContactDto, SlotBookingDto } from './public-booking.dto';
 import { canMarkNoShow } from './appointment-attendance';
 
@@ -36,10 +36,19 @@ function calendarRange(date: string, view: 'day' | 'week' = 'day') {
   return { first, last, start: fromZonedTime(`${first}T00:00:00`, SALON_TZ), end: fromZonedTime(`${last}T00:00:00`, SALON_TZ) };
 }
 
-function bookingView(booking: CalendarRow, now: number) {
+function bookingView(booking: CalendarRow, now: number, personalAgenda: boolean) {
   const { guestFirstName, guestLastName, guestPhone, guestEmail, client, createdAt, autoCompletedAt, ...fields } = booking;
+  const end = booking.endTime.getTime();
+  let status = booking.status;
+  if (pendingConfirmationExpired(booking, now)) status = 'CANCELLED';
+  if (personalAgenda && status === 'COMPLETED' && end > now) status = 'CONFIRMED';
+  let exportUntil: number | null = null;
+  if (personalAgenda && end > now) {
+    if (status === 'CONFIRMED') exportUntil = end;
+    if (status === 'PENDING_CONFIRMATION') exportUntil = Math.min(end, confirmationDeadline(createdAt));
+  }
   return {
-    ...fields, status: pendingConfirmationExpired({ status: booking.status, createdAt }, now) ? 'CANCELLED' : booking.status,
+    ...fields, status, exportUntil,
     canMarkNoShow: canMarkNoShow({ status: booking.status, endTime: booking.endTime, autoCompletedAt }, now),
     contact: client ?? { firstName: guestFirstName, lastName: guestLastName, phone: guestPhone, email: guestEmail },
   };
@@ -59,7 +68,7 @@ export class StaffCalendarService {
     return specialists;
   }
 
-  async calendar(date: string, view: 'day' | 'week', specialistId?: string) {
+  async calendar(date: string, view: 'day' | 'week', specialistId?: string, personalAgenda = false) {
     const { first, last, start, end } = calendarRange(date, view);
     const specialists = await this.specialists(specialistId);
     const scope = { in: specialists.map(specialist => specialist.id) };
@@ -77,32 +86,38 @@ export class StaffCalendarService {
       this.db.staffTimeBlock.findMany({ where: { specialistId: scope, startTime: { lt: end }, endTime: { gt: start } },
         include: { specialist: { select: { firstName: true } } }, orderBy: { startTime: 'asc' } }),
     ]);
-    return { specialists, appointments: rows.map(row => bookingView(row, now)), fullDays, timeBlocks };
+    return { specialists, appointments: rows.map(row => bookingView(row, now, personalAgenda)), fullDays, timeBlocks };
   }
 
-  async detail(id: string, specialistId?: string) {
+  async detail(id: string, specialistId?: string, personalAgenda = false) {
     const now = Date.now();
     await this.appointments.synchronizeCompletions(now);
     const row = await this.db.appointment.findFirst({
       where: { id, specialistId, specialist: { email: { in: names } } }, select: bookingSelect,
     });
     if (!row) throw new NotFoundException('Programarea nu este disponibilă.');
-    return bookingView(row, now);
+    return bookingView(row, now, personalAgenda);
   }
 
-  async export(date: string, view: 'day' | 'week', specialistId?: string) {
+  async export(date: string, view: 'day' | 'week', specialistId?: string, personalAgenda = false) {
     const { first, start, end } = calendarRange(date, view);
     const specialists = await this.specialists(specialistId);
-    await this.appointments.synchronizeCompletions();
+    const now = Date.now();
+    await this.appointments.synchronizeCompletions(now);
+    const eligibility: Prisma.AppointmentWhereInput = personalAgenda
+      ? { endTime: { gt: new Date(Math.max(start.getTime(), now)) },
+        OR: [occupyingAppointment(now), { status: 'COMPLETED' }] }
+      : { endTime: { gt: start }, status: 'CONFIRMED' };
     const events = await this.db.appointment.findMany({
-      where: { specialistId: { in: specialists.map(specialist => specialist.id) }, status: 'CONFIRMED',
-        startTime: { lt: end }, endTime: { gt: start } },
-      select: { id: true, startTime: true, endTime: true, updatedAt: true,
+      where: { ...eligibility, specialistId: { in: specialists.map(specialist => specialist.id) }, startTime: { lt: end } },
+      select: { id: true, startTime: true, endTime: true, updatedAt: true, status: true,
         service: { select: { name: true } }, specialist: { select: { firstName: true } } },
       orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
     });
-    if (!events.length) throw new NotFoundException('Nu există programări confirmate în perioada selectată.');
-    return { body: serializeCalendar(events), filename: `beauty-studio-${first}-${view}.ics` };
+    if (!events.length) throw new NotFoundException(personalAgenda
+      ? 'Nu există programări active în perioada selectată.' : 'Nu există programări confirmate în perioada selectată.');
+    const body = serializeCalendar(events.map(event => ({ ...event, tentative: event.status === 'PENDING_CONFIRMATION' })));
+    return { body, filename: `beauty-studio-${first}-${view}.ics` };
   }
 
   async slots(specialistId: string, serviceId: string, date: string, appointmentId?: string) {

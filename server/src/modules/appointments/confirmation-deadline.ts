@@ -8,6 +8,10 @@ function confirmationCutoff(now: number) {
   return new Date(now - confirmationWindowMs);
 }
 
+export function confirmationDeadline(createdAt: Date) {
+  return createdAt.getTime() + confirmationWindowMs;
+}
+
 export function pendingPastDeadline(now: number): Prisma.AppointmentWhereInput {
   return { status: 'PENDING_CONFIRMATION', createdAt: { lte: confirmationCutoff(now) } };
 }
@@ -20,5 +24,5 @@ export function occupyingAppointment(now: number): Prisma.AppointmentWhereInput 
 }
 
 export function pendingConfirmationExpired(booking: Pick<Appointment, 'status' | 'createdAt'>, now: number) {
-  return booking.status === 'PENDING_CONFIRMATION' && booking.createdAt.getTime() <= confirmationCutoff(now).getTime();
+  return booking.status === 'PENDING_CONFIRMATION' && confirmationDeadline(booking.createdAt) <= now;
 }
