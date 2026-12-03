@@ -368,6 +368,17 @@
     /* ----------------------------------------------------
        GRILĂ CALENDAR MULTI-COLOANĂ (SPRÂNCENE & MAKE-UP)
        ---------------------------------------------------- */
+    .mock-week-grid { width: 100%; min-width: 48rem; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+    .mock-week-grid :is(th, td) { border: 1px solid var(--border-subtle); padding: 4px; }
+    .mock-week-grid :is(th, td):first-child { width: 36px; text-align: center; }
+    .mock-week-grid td { height: 44px; vertical-align: top; }
+    .mock-week-events { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+    .mock-week-events button {
+      min-height: 34px; min-width: 0; padding: 2px 4px; text-align: start;
+      border: 1px solid var(--primary); background: var(--surface-subtle); color: var(--text-primary);
+    }
+    .mock-week-events button > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
     .calendar-container {
       max-width: 1240px;
       width: 100%;
@@ -859,13 +870,19 @@
       </select>
     </label>
     <div class="view-switchers">
-      <button class="btn-view-tab active">Zi</button>
-      <button class="btn-view-tab" onclick="alert('Vizualizarea pe Săptămână va afișa coloanele pe cele 7 zile.')">Săptămână</button>
+      <button class="btn-view-tab active" data-calendar-view="default" aria-pressed="true" onclick="switchState('default')">Zi</button>
+      <button class="btn-view-tab" data-calendar-view="week" aria-pressed="false" onclick="switchState('week')">Săptămână</button>
     </div>
   </div>
 
   <!-- CONTAINER CALENDAR -->
   <main class="calendar-container">
+    <div id="view-week" class="state-view">
+      <div class="calendar-card" style="padding:16px">
+        <section data-week-specialist="brows" aria-label="Agenda Ioana"><h2>Ioana</h2></section>
+        <section data-week-specialist="makeup" aria-label="Agenda Ana" style="margin-top:16px"><h2>Ana</h2></section>
+      </div>
+    </div>
     
     <!-- ========================================================
          STARE: INTERACTIV (DEFAULT)
@@ -1267,6 +1284,47 @@
     const specialistFilter = document.getElementById('specialist-filter');
     specialistFilter.addEventListener('change', () => {
       document.getElementById('view-default').dataset.specialist = specialistFilter.value;
+      document.querySelectorAll('[data-week-specialist]').forEach(lane => {
+        lane.hidden = specialistFilter.value !== 'all' && lane.dataset.weekSpecialist !== specialistFilter.value;
+      });
+    });
+
+    const mockWeek = [
+      [['09:00', '10:30', 'Laminare completă a sprâncenelor cu stilizare', 'Clientă Exemplu'],
+       ['09:15', '09:35', 'Pensat simplu', 'Clientă Demo']],
+      [['09:00', '10:15', 'Make-up ocazie (fără gene)', 'Clientă Demo']],
+    ];
+    document.querySelectorAll('[data-week-specialist]').forEach((lane, index) => {
+      const scroller = document.createElement('div');
+      scroller.style.overflowX = 'auto';
+      const table = document.createElement('table');
+      table.className = 'mock-week-grid';
+      const header = table.createTHead().insertRow();
+      for (const day of ['Ora', 'Lun.', 'Mar.', 'Mie.', 'Joi', 'Vin.', 'Sâm.', 'Dum.']) {
+        const label = document.createElement('th');
+        label.scope = 'col';
+        label.textContent = day;
+        header.append(label);
+      }
+      const body = table.createTBody();
+      for (let hour = 9; hour < 19; hour++) {
+        const row = body.insertRow();
+        row.insertCell().textContent = String(hour).padStart(2, '0');
+        for (let day = 0; day < 7; day++) row.insertCell();
+      }
+      const events = body.rows[0].cells[2];
+      events.innerHTML = '<div class="mock-week-events"></div>';
+      for (const [start, end, service, client] of mockWeek[index]) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.title = `${start}–${end} · ${service} · ${client} · Confirmată`;
+        card.innerHTML = `<span>${start}</span><strong>${service}</strong>`;
+        card.onclick = () => openDetailModal(client, '—', '—', lane.querySelector('h2').textContent,
+          service, '—', `${start}–${end}`, 'Confirmată');
+        events.firstElementChild.append(card);
+      }
+      scroller.append(table);
+      lane.append(scroller);
     });
 
     function showToast(msg) {
@@ -1372,6 +1430,11 @@
 
     function switchState(stateName) {
       document.querySelectorAll('.state-view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('[data-calendar-view]').forEach(button => {
+        const selected = button.dataset.calendarView === (stateName === 'week' ? 'week' : 'default');
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', selected);
+      });
 
       if (stateName === 'success') {
         const d = document.getElementById('view-default');

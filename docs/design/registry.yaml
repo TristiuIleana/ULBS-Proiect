@@ -109,10 +109,10 @@ designs:
 
   - id: DS-adm-calendar
     name: Calendar Recepție Multi-Angajat
-    description: Calendarul Ioanei pe zi și săptămână, cu data lângă selector și buton cu dată scurtă pentru revenire la ziua curentă, programare la recepție cu telefon România +40 validat, ambele specialiste, blocări manuale, Zi Full, Waitlist și iCalendar.
+    description: Calendarul Ioanei pe zi și săptămână, cu agende săptămânale pe toată lățimea, carduri compacte alăturate pentru programările simultane și filtrarea anulărilor din grila săptămânală. Include programări la recepție, blocări manuale, Zi Full, Waitlist și iCalendar.
     kind: screen
     source: frontend/src/pages/admin/ReceptionCalendarPage.tsx
-    screenshots: [screens/DS-adm-calendar.light.png, screens/DS-adm-calendar.dark.png, screens/DS-adm-calendar.light.mobile.png, screens/DS-adm-calendar.dark.mobile.png, screens/DS-adm-calendar.create.light.png, screens/DS-adm-calendar.create.dark.png, screens/DS-adm-calendar.create.light.mobile.png, screens/DS-adm-calendar.create.dark.mobile.png, screens/DS-adm-calendar-subscription.light.png, screens/DS-adm-calendar-subscription.dark.png, screens/DS-adm-calendar-subscription.dark.mobile.png]
+    screenshots: [screens/DS-adm-calendar.light.png, screens/DS-adm-calendar.dark.png, screens/DS-adm-calendar.light.mobile.png, screens/DS-adm-calendar.dark.mobile.png, screens/DS-adm-calendar.week.light.png, screens/DS-adm-calendar.week.dark.png, screens/DS-adm-calendar.week.light.mobile.png, screens/DS-adm-calendar.week.dark.mobile.png, screens/DS-adm-calendar.create.light.png, screens/DS-adm-calendar.create.dark.png, screens/DS-adm-calendar.create.light.mobile.png, screens/DS-adm-calendar.create.dark.mobile.png, screens/DS-adm-calendar-subscription.light.png, screens/DS-adm-calendar-subscription.dark.png, screens/DS-adm-calendar-subscription.dark.mobile.png]
     design_ref: mocks/DS-adm-calendar.html
     # Figma: versiunea aprobată anterior reviziei HTML.
     figma_ref: https://www.figma.com/design/Tl2JUVQKpVMcApSRJ56N9V/Untitled?node-id=6-2

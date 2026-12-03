@@ -154,6 +154,7 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
   }
 
   const dayStep = view === 'week' ? 7 : 1;
+  const receptionWeek = reception && view === 'week';
   const isToday = date === today;
   const selectedDate = new Date(`${date}T00:00:00Z`);
   const dateLabel = calendarDateFormat.format(selectedDate);
@@ -227,10 +228,12 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
         <strong>Zi Full · {dayLabel(day.date)} · {specialists.find(person => person.id === day.specialistId)?.firstName}</strong>
         {' '}Anularea și reprogramarea se fac prin salon în Zi Full.
       </p>)}
-      {calendar && <div className={`staff-columns ${calendar.specialists.length === 2 ? 'staff-columns-combined' : ''}`}>
+      {calendar && <div className={`staff-columns ${!receptionWeek && calendar.specialists.length === 2 ? 'staff-columns-combined' : ''}`}>
         {calendar.specialists.map(person => {
-          const rows = calendar.appointments.filter(row => row.specialistId === person.id);
-          return <section key={person.id} className="staff-lane" aria-label={`Agenda ${person.firstName}`}>
+          const rows = calendar.appointments.filter(row =>
+            row.specialistId === person.id && (!receptionWeek || row.status !== 'CANCELLED'));
+          return <section key={person.id} className={`staff-lane ${receptionWeek ? 'staff-lane-week' : ''}`}
+            aria-label={`Agenda ${person.firstName}`}>
             <h2>{reception ? person.firstName : dayLabel(date)}</h2>
             {rows.length === 0 && <p className="staff-empty">Nicio programare în perioada selectată.</p>}
             {(calendar.timeBlocks ?? []).filter(block => block.specialistId === person.id).map(block => <article className="staff-visit staff-time-block" key={block.id}>
@@ -241,14 +244,23 @@ export function EmployeeCalendarPage({ staff, reception = false }: { staff: Staf
             {view === 'week' ? <FullCalendar key={date} plugins={plugins} locale={roLocale} timeZone={studioZone}
               initialDate={date} initialView="timeGridWeek" firstDay={1} headerToolbar={false} allDaySlot={false}
               slotMinTime="09:00:00" slotMaxTime="19:00:00" height="auto" eventMinHeight={34}
+              slotEventOverlap={!receptionWeek}
               events={rows.map(row => ({
-                id: row.id, start: row.startTime, end: row.endTime, title: `${row.service.name} · ${contactName(row)}`,
+                id: row.id, start: row.startTime, end: row.endTime,
+                title: receptionWeek ? row.service.name : `${row.service.name} · ${contactName(row)}`,
                 className: `staff-event-${row.status}`, extendedProps: { appointment: row },
               }))}
-              eventContent={info => <button type="button" className="staff-event"
-                onClick={() => open({ type: 'detail', appointment: info.event.extendedProps.appointment as Appointment })}>
-                <span>{info.timeText}</span><strong>{info.event.title}</strong>
-              </button>} /> : rows.map(row => <button className="staff-visit staff-visit-button" key={row.id}
+              eventContent={info => {
+                const appointment = info.event.extendedProps.appointment as Appointment;
+                const title = receptionWeek
+                  ? `${studioTime(appointment.startTime)}–${studioTime(appointment.endTime)} · ${appointment.service.name} · ${contactName(appointment)} · ${visitLabel(appointment.status)}`
+                  : undefined;
+                return <button type="button" className="staff-event" title={title}
+                  onClick={() => open({ type: 'detail', appointment })}>
+                  <span>{receptionWeek ? studioTime(appointment.startTime) : info.timeText}</span>
+                  <strong>{info.event.title}</strong>
+                </button>;
+              }} /> : rows.map(row => <button className="staff-visit staff-visit-button" key={row.id}
               onClick={() => open({ type: 'detail', appointment: row })}>
               <span className="staff-visit-time">{studioTime(row.startTime)}–{studioTime(row.endTime)}</span>
               <strong>{row.service.name}</strong><span>{contactName(row)}</span>

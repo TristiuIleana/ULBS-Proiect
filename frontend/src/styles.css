@@ -60,6 +60,13 @@
 .staff-lane .staff-event-NO_SHOW { border-color: var(--warning); background: var(--warning-background); }
 .staff-lane .staff-event-COMPLETED { border-color: var(--success); background: var(--success-background); }
 .staff-event { display: grid; text-align: start; padding: 2px 4px; width: 100%; color: var(--text); overflow-wrap: anywhere; }
+.staff-lane-week .fc { overflow-x: auto; }
+.staff-lane-week .fc-view-harness { min-width: 48rem; }
+.staff-lane-week .staff-event {
+  height: 100%; align-content: start; overflow: hidden; font-size: 11px; line-height: 1.3;
+}
+.staff-lane-week .staff-event > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-lane-week .staff-event:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .staff-services h2, .report-table h2 { margin: 0 0 8px; }
 .staff-services .service-card { overflow-wrap: anywhere; }
 .service-stages { padding: 0; list-style: none; }

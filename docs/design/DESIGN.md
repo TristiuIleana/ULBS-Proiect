@@ -154,6 +154,8 @@ Pagina afișează mesajul despre rezervarea fără cont în antet și folosește
 
 Bara de navigare afișează lângă selector data selectată cu ziua săptămânii și anul, în ora studioului. Butonul dintre săgeți afișează data scurtă, de exemplu „1 dec.”, și revine la ziua curentă cu tooltipul „Revino la astăzi”. În ziua curentă, butonul este dezactivat și afișează data cu prefixul „Astăzi,”, de exemplu „Astăzi, 30 nov.”. Eticheta completă începe atunci cu „Astăzi ·”. Pe mobil, grupul selectorului și etichetei poate trece pe un rând nou.
 
+În modul „Săptămână” din Recepție, agendele specialistelor ocupă toată lățimea și se afișează una sub alta. Pe ecrane înguste, fiecare grilă se derulează orizontal. Programările anulate sunt filtrate din grilă, iar cele care se intersectează în aceeași zi ocupă coloane alăturate. Cardul afișează compact ora de început și serviciul, cu elipsă pentru textul lung. Tooltipul și dialogul afișează intervalul, serviciul complet, clienta și statusul.
+
 Dialogul Waitlist din Recepție afișează cererile active și programările anulate pentru data și specialista din calendar. Coloanele sunt alăturate pe desktop și suprapuse pe mobil, cu cererile primele. Cardul cererii afișează datele de contact, preferința orară și starea. Acțiunea „Confirmă programarea” se activează pentru o ofertă validă. În formularul public, clienta autentificată vede datele de contact din profil.
 
 Vizitele confirmate trec automat în „Finalizată” la ora de sfârșit. În „Detalii programare”, personalul poate corecta o neprezentare până la sfârșitul aceleiași zile în ora studioului. Recepția afișează reprogramarea și anularea pentru vizitele confirmate încă neîncheiate.
