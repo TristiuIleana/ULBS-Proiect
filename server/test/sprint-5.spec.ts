@@ -105,7 +105,7 @@ integration('Sprint 5 Admin', () => {
     const startTime = new Date('2099-06-15T10:00:00Z');
     const entry = await db.waitlistEntry.create({ data: {
       specialistId: ana.id, serviceId: service.id, desiredDate: '2099-06-15', status: 'NOTIFIED',
-      guestFirstName: 'Test', guestLastName: 'Waitlist', guestPhone: '0700000000',
+      guestFirstName: 'Test', guestLastName: 'Waitlist', guestPhone: '+40700000000',
       guestEmail: `${randomUUID()}@example.test`, priorityToken: randomUUID(),
       offeredStartAt: startTime, expiresAt: new Date(Date.now() + 60_000),
       offerStages: { create: { startTime, endTime: new Date(startTime.getTime() + 30 * 60_000) } },
@@ -128,7 +128,7 @@ integration('Sprint 5 Admin', () => {
     const anotherStart = new Date('2099-06-16T10:00:00Z');
     const contested = await db.waitlistEntry.create({ data: {
       specialistId: ana.id, serviceId: service.id, desiredDate: '2099-06-16', status: 'NOTIFIED',
-      guestFirstName: 'Test', guestLastName: 'Concurență', guestPhone: '0700000000',
+      guestFirstName: 'Test', guestLastName: 'Concurență', guestPhone: '+40700000000',
       guestEmail: `${randomUUID()}@example.test`, priorityToken: randomUUID(),
       offeredStartAt: anotherStart, expiresAt: new Date(Date.now() + 60_000),
       offerStages: { create: { startTime: anotherStart, endTime: new Date(anotherStart.getTime() + 30 * 60_000) } },

@@ -42,7 +42,7 @@ Spre deosebire de serviciile monolitice, serviciul de **Laminare sprâncene** es
 
 Algoritmul de disponibilitate garantează că programările intercalate nu depășesc intervalul liber și că nu apar suprapuneri (15 + 20 + 15 + 25 + 15 = 90 min).
 
-### C. Programul de Fidelizare Automată (D-011)
+### C. Programul de Fidelizare Automată (D-015)
 Clientele care și-au creat un cont beneficiază de un **sistem automat de loialitate cu ciclu repetat**:
 - Se numără **toate vizitele finalizate** la nivelul întregului studio (indiferent de serviciu sau specialist).
 - La fiecare **a 5-a vizită** (5, 10, 15…), o **reducere de 10%** se aplică automat la prețul programării respective.
@@ -80,7 +80,7 @@ Clientele care și-au creat un cont beneficiază de un **sistem automat de loial
 - **Joburi de Fundal Programate (Scheduled Crons):**
   - **Reminder automat pe e-mail:** Cronul trimite o singură dată pentru programarea confirmată când mai sunt între 2 și 24 h până la start.
   - **Procesare Waitlist:** După o anulare sau o reprogramare, prima clientă eligibilă primește un link prioritar valabil până la 30 de minute.
-- **Export iCalendar (.ics):** Descărcare autentificată a programărilor confirmate din ziua sau săptămâna afișată, pentru import în Google Calendar sau Apple Calendar.
+- **Export iCalendar (.ics, D-019):** Descărcare autentificată pentru ziua sau săptămâna afișată, pentru import în Google Calendar sau Apple Calendar. Recepția exportă programările confirmate, iar agenda proprie include și programările în așteptarea confirmării (`TENTATIVE`).
 
 ---
 
@@ -109,6 +109,7 @@ Toate serviciile rulează containerizat prin Docker și Docker Compose:
 
 Documentația este gestionată conform regulilor de guvernanță agentică din `AGENTS.md`:
 - [PLAN.md](PLAN.md) — Obiectivele, fazele, arhitectura și stadiul proiectului P01.
+- [INTERVIEW.md](INTERVIEW.md) — Sinteza interviului și a regulilor confirmate de salon.
 - `docs/agents/DECISIONS.md` — Deciziile arhitecturale și tehnice aprobate.
 - `docs/agents/OPEN-QUESTIONS.md` — Întrebările proiectului și răspunsurile confirmate.
 - `docs/agents/PATTERNS.md` — Modelele de bune practici reutilizabile (`PATTERN-001`).

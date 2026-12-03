@@ -410,6 +410,7 @@ test('Ioana can create a visit at reception and Ana sees only her own calendar',
     try {
       await page.goto('/staff/login');
       await expect(page.getByRole('heading', { name: 'Autentificare personal' })).toBeVisible();
+      if (theme === 'dark') await page.getByRole('button', { name: /Mod întunecat/ }).click();
       if (screenshots) await page.screenshot({ path: join(screenshots, `DS-adm-login.${theme}.png`) });
       await page.getByLabel('E-mail').fill('ioana@admin.com');
       await page.getByLabel('Parolă').fill(ioanaPassword!);

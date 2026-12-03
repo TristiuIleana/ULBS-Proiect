@@ -81,14 +81,16 @@ function StaffArea({ path }: { path: StaffRoute }) {
 }
 
 function App() {
-  const [dark, setDark] = useState(() => {
-    const remembered = sessionStorage.getItem('beauty-theme');
-    return remembered ? remembered === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-  });
+  const [dark, setDark] = useState(() => localStorage.getItem('beauty-theme') === 'dark');
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    sessionStorage.setItem('beauty-theme', dark ? 'dark' : 'light');
   }, [dark]);
+
+  function toggleTheme() {
+    localStorage.setItem('beauty-theme', dark ? 'light' : 'dark');
+    setDark(!dark);
+  }
+
   const path = useLocation().pathname.replace(/\/+$/, '');
   const staffPage = path.startsWith('/staff/');
   const clientAccess = path === '/login' || path === '/cont';
@@ -96,7 +98,7 @@ function App() {
     <header className={staffPage ? 'public-toolbar staff-toolbar' : 'public-toolbar'}>
       <HistoryNavButtons />
       {(clientAccess || staffPage) && <a className="secondary-button" href="/">← Pagina de programare</a>}
-      <button type="button" className="secondary-button" onClick={() => setDark(current => !current)}>
+      <button type="button" className="secondary-button" onClick={toggleTheme}>
         {dark ? '☀ Mod luminos' : '☾ Mod întunecat'}
       </button>
     </header>

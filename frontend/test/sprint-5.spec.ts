@@ -23,6 +23,7 @@ test('opens the Admin pages and exports the filtered report', async ({ browser, 
     try {
       const page = await context.newPage();
       await page.goto('/staff/login');
+      if (colorScheme === 'dark') await page.getByRole('button', { name: /Mod întunecat/ }).click();
       await page.getByLabel('E-mail').fill('ioana@admin.com');
       await page.getByLabel('Parolă').fill(process.env.IOANA_SEED_PASSWORD!);
       await page.getByRole('button', { name: 'Autentifică-te' }).click();

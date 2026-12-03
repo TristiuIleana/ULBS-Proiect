@@ -22,6 +22,26 @@ async function checkToolbarThemes(page: Page, screen?: string) {
   }
 }
 
+test('defaults to light in a dark browser and remembers manual theme choices', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(() => localStorage.getItem('beauty-theme'))).toBeNull();
+
+  await page.getByRole('button', { name: /Mod întunecat/ }).click();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  const newTab = await page.context().newPage();
+  await newTab.goto('/staff/login');
+  await expect(newTab.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await newTab.getByRole('button', { name: /Mod luminos/ }).click();
+  await newTab.reload();
+  await expect(newTab.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await newTab.evaluate(() => localStorage.getItem('beauty-theme'))).toBe('light');
+});
+
 test('moves backward and forward between booking and client access using the toolbar', async ({ page }) => {
   await page.route('**/api/client/account', route => route.fulfill({ status: 401, json: {} }));
   await page.goto('/');
