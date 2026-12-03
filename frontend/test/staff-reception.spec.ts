@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import type { Appointment, StaffSpecialist } from '../src/staff-api';
 
 const ioanaPassword = process.env.IOANA_SEED_PASSWORD;
 const anaPassword = process.env.ANA_SEED_PASSWORD;
@@ -26,6 +27,99 @@ test('protects a direct request for an internal document', async ({ request }) =
   const response = await request.get('/staff/receptie', { maxRedirects: 0 });
   expect(response.status()).toBe(303);
   expect(response.headers().location).toBe('/staff/login');
+});
+
+test('lays out overlapping reception visits in the weekly grid', async ({ page }) => {
+  const ioana: StaffSpecialist = { id: 'brows', firstName: 'Ioana', specialistCategory: 'BROWS' };
+  const ana: StaffSpecialist = { id: 'makeup', firstName: 'Ana', specialistCategory: 'MAKEUP' };
+  const longService = 'Laminare completă a sprâncenelor cu stilizare și întreținere';
+  const visit = (id: string, start: string, end: string, name: string, status: Appointment['status']): Appointment => ({
+    id, specialistId: ioana.id, specialist: ioana, serviceId: id, service: { name }, status,
+    startTime: `2026-12-01T${start}:00+02:00`, endTime: `2026-12-01T${end}:00+02:00`,
+    contact: { firstName: 'Clientă', lastName: 'Exemplu', phone: null, email: null },
+    canMarkNoShow: false, exportUntil: null, notes: null, stages: [],
+  });
+  const appointments = [
+    visit('lamination', '09:00', '10:30', longService, 'COMPLETED'),
+    visit('styling', '09:15', '09:35', 'Pensat simplu', 'COMPLETED'),
+    visit('cancelled', '09:15', '09:45', 'Programare anulată', 'CANCELLED'),
+    { ...visit('makeup', '09:00', '10:00', 'Make-up ocazie', 'CANCELLED'), specialistId: ana.id, specialist: ana },
+  ];
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.clock.setFixedTime(new Date('2026-12-01T11:00:00Z'));
+  await page.route('**/api/staff/reception/appointments?**', route => {
+    const specialistId = new URL(route.request().url()).searchParams.get('specialistId');
+    return route.fulfill({ json: {
+      specialists: [ioana, ana].filter(person => !specialistId || person.id === specialistId),
+      appointments: appointments.filter(row => !specialistId || row.specialistId === specialistId),
+      fullDays: [], timeBlocks: [],
+    } });
+  });
+  if (ioanaPassword) {
+    await page.goto('/staff/login');
+    await page.getByLabel('E-mail').fill('ioana@admin.com');
+    await page.getByLabel('Parolă').fill(ioanaPassword);
+    await page.getByRole('button', { name: 'Autentifică-te' }).click();
+  } else {
+    // Load the SPA shell with a test session so layout coverage can run without seed credentials.
+    const app = await page.request.get('/');
+    await page.route('**/staff/receptie', route => route.fulfill({ response: app }));
+    await page.route('**/api/staff/session', route => route.fulfill({
+      json: { id: ioana.id, firstName: ioana.firstName, role: 'ADMIN' },
+    }));
+    await page.goto('/staff/receptie');
+  }
+  await expect(page).toHaveURL(/\/staff\/receptie$/);
+  const ioanaLane = page.getByRole('region', { name: 'Agenda Ioana' });
+  const anaLane = page.getByRole('region', { name: 'Agenda Ana' });
+  await expect(ioanaLane.getByText('Programare anulată')).toBeVisible();
+  await page.getByRole('button', { name: 'Săptămână', exact: true }).click();
+  await expect(anaLane.getByText('Nicio programare în perioada selectată.')).toBeVisible();
+  await expect(ioanaLane.getByText('Programare anulată')).toHaveCount(0);
+
+  const first = ioanaLane.getByRole('button', { name: new RegExp(longService) });
+  const second = ioanaLane.getByRole('button', { name: /Pensat simplu/ });
+  await expect(first).toHaveAttribute('title', /Laminare completă.*Clientă Exemplu.*Finalizată/);
+  await expect(first).not.toContainText('Clientă Exemplu');
+  await expect(first.getByText(longService)).toHaveCSS('text-overflow', 'ellipsis');
+  await expect(first.getByText(longService)).toHaveCSS('white-space', 'nowrap');
+  const firstBox = (await first.boundingBox())!;
+  const secondBox = (await second.boundingBox())!;
+  expect(secondBox.y).toBeLessThan(firstBox.y + firstBox.height);
+  expect(Math.min(firstBox.x + firstBox.width, secondBox.x + secondBox.width))
+    .toBeLessThanOrEqual(Math.max(firstBox.x, secondBox.x));
+  const ioanaBox = (await ioanaLane.boundingBox())!;
+  const anaBox = (await anaLane.boundingBox())!;
+  expect(anaBox.x).toBe(ioanaBox.x);
+  expect(anaBox.width).toBe(ioanaBox.width);
+  expect(anaBox.y).toBeGreaterThanOrEqual(ioanaBox.y + ioanaBox.height);
+
+  await first.focus();
+  await page.keyboard.press('Enter');
+  const details = page.getByRole('dialog', { name: 'Detalii programare' });
+  await expect(details.getByText(longService)).toBeVisible();
+  await expect(details.getByText('Clientă Exemplu')).toBeVisible();
+  await expect(details.getByText('Finalizată')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const weeklyScreens = process.env.RECEPTION_WEEK_SCREENSHOT_DIR;
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme === 'light' ? 'light' : 'dark' });
+      if (await page.locator('html').getAttribute('data-theme') !== theme) {
+        await page.getByRole('button', { name: /Mod luminos|Mod întunecat/ }).click();
+      }
+      if (weeklyScreens) await page.screenshot({
+        path: join(weeklyScreens, `DS-adm-calendar.week.${theme}${width === 390 ? '.mobile' : ''}.png`), fullPage: true,
+      });
+    }
+  }
+  await page.getByLabel('Filtru specialistă').selectOption(ana.id);
+  await expect(ioanaLane).toHaveCount(0);
+  await expect(anaLane.getByText('Nicio programare în perioada selectată.')).toBeVisible();
 });
 
 test('downloads a personal agenda with only an unexpired pending visit', async ({ page }) => {
