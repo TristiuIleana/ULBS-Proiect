@@ -3,7 +3,7 @@ import { Prisma, WaitlistWindow } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { bookingStages, lockSpecialist } from '../appointments/appointments.service';
 import { ContactDto } from '../appointments/public-booking.dto';
-import { AvailabilityService } from '../availability/availability.service';
+import { AvailabilityService, releasedStageIntervals } from '../availability/availability.service';
 import { BusyInterval } from '../availability/availability.types';
 import { assertNotBlocked, emailKey, guestProfile, lockClient, lockEmail } from '../client-access/client-records';
 import { deliveryFailedBeforeAcceptance, MailService } from '../notifications/mail.service';
@@ -122,9 +122,7 @@ export class WaitlistService {
     });
     for (const entry of expired) {
       await tx.waitlistEntry.update({ where: { id: entry.id }, data: { status: 'EXPIRED' } });
-      await this.offer(tx, specialistId, date, entry.offerStages.map(stage => ({
-        startMs: stage.startTime.getTime(), endMs: stage.endTime.getTime(),
-      })));
+      await this.offer(tx, specialistId, date, releasedStageIntervals(entry.offerStages));
     }
     return expired.find(entry => entry.offeredStartAt)?.offeredStartAt;
   }

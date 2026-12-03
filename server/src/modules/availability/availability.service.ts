@@ -22,6 +22,20 @@ const SLOT_STEP_MS = 5 * 60 * 1000;
 
 export const activeAppointmentStatuses: AppointmentStatus[] = ['PENDING_CONFIRMATION', 'CONFIRMED'];
 
+export function releasedStageIntervals(stages: { startTime: Date; endTime: Date }[]): BusyInterval[] {
+  const intervals: BusyInterval[] = stages.map(({ startTime, endTime }) => ({
+    startMs: startTime.getTime(), endMs: endTime.getTime(),
+  }));
+  if (intervals.length > 1) {
+    intervals.push({
+      startMs: Math.min(...intervals.map(stage => stage.startMs)),
+      endMs: Math.max(...intervals.map(stage => stage.endMs)),
+      splitOnly: true,
+    });
+  }
+  return intervals;
+}
+
 @Injectable()
 export class AvailabilityService {
   private readonly updates = new Subject<{ specialistId: string; date: string }>();
@@ -120,7 +134,8 @@ export class AvailabilityService {
   ) {
     const latestStartMs = shift.endMs - stages.reduce((sum, stage) => sum + stage.durationMinutes * 60_000, 0);
     if (!stages.length || latestStartMs < now) return [];
-    const busyIntervals = await this.busyIntervals(specialistId, shift, db, omit, now);
+    const split = stages.filter(stage => stage.isBusy).length > 1;
+    const busyIntervals = await this.busyIntervals(specialistId, shift, db, omit, now, split);
     const slots: (AvailableSlot & { available: boolean })[] = [];
 
     for (
@@ -146,10 +161,11 @@ export class AvailabilityService {
     db: Prisma.TransactionClient,
     omit: { appointmentId?: string; offerId?: string },
     now: number,
+    split: boolean,
   ): Promise<BusyInterval[]> {
     const range = { startTime: { lt: new Date(shift.endMs) }, endTime: { gt: new Date(shift.startMs) } };
     const select = { startTime: true, endTime: true } as const;
-    const [booked, held, blocks] = await Promise.all([
+    const [booked, held, blocks, visits, offers] = await Promise.all([
       db.appointmentStage.findMany({
         where: {
           ...range, specialistId, isBusy: true, status: { in: activeAppointmentStatuses },
@@ -169,15 +185,38 @@ export class AvailabilityService {
         select,
       }),
       db.staffTimeBlock.findMany({ where: { ...range, specialistId }, select }),
+      split ? db.appointment.findMany({
+        where: {
+          ...range, specialistId, ...occupyingAppointment(now),
+          id: omit.appointmentId ? { not: omit.appointmentId } : undefined,
+        },
+        select: { ...select, _count: { select: { stages: { where: {
+          isBusy: true, status: { in: activeAppointmentStatuses },
+        } } } } },
+      }) : [],
+      split ? db.waitlistEntry.findMany({
+        where: {
+          specialistId, status: 'NOTIFIED', id: omit.offerId ? { not: omit.offerId } : undefined,
+          offeredStartAt: range.startTime, offerStages: { some: { endTime: range.endTime } },
+        },
+        select: { offeredStartAt: true, offerStages: { orderBy: { endTime: 'desc' }, take: 2, select: { endTime: true } } },
+      }) : [],
     ]);
     return [...booked, ...held].map(stage => ({
       startMs: stage.startTime.getTime(), endMs: stage.endTime.getTime(),
-    })).concat(blocks.map(block => ({ startMs: block.startTime.getTime(), endMs: block.endTime.getTime(), blocksAllStages: true })));
+    })).concat(
+      blocks.map(block => ({ startMs: block.startTime.getTime(), endMs: block.endTime.getTime(), blocksAllStages: true })),
+      visits.filter(visit => visit._count.stages > 1).map(visit => ({
+        startMs: visit.startTime.getTime(), endMs: visit.endTime.getTime(), splitOnly: true,
+      })),
+      offers.flatMap(offer => offer.offeredStartAt && offer.offerStages.length > 1 ? [{
+        startMs: offer.offeredStartAt.getTime(), endMs: offer.offerStages[0].endTime.getTime(), splitOnly: true,
+      }] : []),
+    );
   }
 
   /**
-   * Checks whether a candidate start time (UTC ms) fits without any busy-stage
-   * collision against already-booked busy intervals.
+   * Checks every busy stage, and keeps overlapping split visits out of each other's breaks.
    */
   candidateFits(
     candMs: number,
@@ -185,23 +224,23 @@ export class AvailabilityService {
     busyIntervals: BusyInterval[],
   ): boolean {
     let cursor = candMs;
+    let busyStages = 0;
     for (const stage of stages) {
       const stageStart = cursor;
       const stageEnd = cursor + stage.durationMinutes * 60_000;
+      if (stage.isBusy) busyStages++;
 
-      {
-        for (const busy of busyIntervals) {
-          if (!stage.isBusy && !busy.blocksAllStages) continue;
-          // Half-open overlap: max(start1,start2) < min(end1,end2)
-          if (Math.max(stageStart, busy.startMs) < Math.min(stageEnd, busy.endMs)) {
-            return false;
-          }
+      for (const busy of busyIntervals) {
+        if (busy.splitOnly || (!stage.isBusy && !busy.blocksAllStages)) continue;
+        if (stageStart < busy.endMs && stageEnd > busy.startMs) {
+          return false;
         }
       }
 
       cursor = stageEnd;
     }
-    return true;
+    return busyStages < 2 || !busyIntervals.some(busy =>
+      busy.splitOnly && candMs < busy.endMs && cursor > busy.startMs);
   }
 
   /**

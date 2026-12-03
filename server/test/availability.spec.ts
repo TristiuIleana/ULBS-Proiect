@@ -99,13 +99,7 @@ describe('AvailabilityService — candidateFits()', () => {
     expect(svc.candidateFits(UTC_10h50, pensatVopsitStages, laminareAt10EET_busy)).toBe(false);
   });
 
-  // T6 – A second Laminare at 10:15 would have S1 [10:15,10:30) overlapping S3 [10:35,10:50)? No.
-  // Actually S1 of second laminare [10:15,10:30) doesn't overlap existing busy [10:35,10:50).
-  // But S3 of second laminare starts at 10:15+15+20=10:50 → [10:50,11:05) overlaps S5 [11:15,11:30)? No.
-  // S5 of second laminare starts at 10:15+15+20+15+25=11:30 → [11:30,11:45) → no overlap with [11:15,11:30).
-  // Wait: existing S5 is [11:15,11:30), candidate S3 at 10:50-11:05 → no overlap.
-  // The real conflict is S1 [10:15,10:30) vs existing S3 [10:35,10:50)? max(10:15,10:35)=10:35 < min(10:30,10:50)=10:30 → 10:35 < 10:30 is FALSE → no overlap.
-  // So actually it doesn't conflict with existing stages! But does a 2nd laminare starting at 10:00 conflict?
+  // T6 – Busy stages alone reject another visit at the same start time.
   it('T6: Second Laminare (90m) is rejected when started at exactly 10:00 (self-conflict at same start)', () => {
     // Starting at same time as existing S1 [10:00,10:15): max(10:00,10:00)=10:00 < min(10:15,10:15)=10:15 → conflict
     expect(svc.candidateFits(UTC_10h, laminareStages, laminareAt10EET_busy)).toBe(false);

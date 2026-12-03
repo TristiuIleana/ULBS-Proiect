@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import { Appointment, Prisma } from '@prisma/client';
 import { timingSafeEqual } from 'node:crypto';
-import { activeAppointmentStatuses, AvailabilityService } from '../availability/availability.service';
+import { activeAppointmentStatuses, AvailabilityService, releasedStageIntervals } from '../availability/availability.service';
 import { allocateLoyalty, assertNotBlocked, guestProfile, lockClient, lockEmail } from '../client-access/client-records';
 import { PrismaService } from '../prisma/prisma.service';
 import { WaitlistService } from '../waitlist/waitlist.service';
@@ -171,9 +171,7 @@ export class AppointmentManagementService {
       if (!admin && !canManage && !(attendance && 'specialistId' in access && access.specialistId)) {
         throw new ForbiddenException('Modificarea nu mai este permisă online. Contactează salonul.');
       }
-      const released = booking.stages.filter(stage => stage.isBusy).map(stage => ({
-        startMs: stage.startTime.getTime(), endMs: stage.endTime.getTime(),
-      }));
+      const released = releasedStageIntervals(booking.stages.filter(stage => stage.isBusy));
 
       if (action === 'reschedule' && slotUtcMs !== undefined) {
         if (booking.startTime.getTime() === slotUtcMs) return { offerId: undefined };

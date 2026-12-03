@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request = require('supertest');
 import { AppModule } from '../src/app.module';
-import { AppointmentsService } from '../src/modules/appointments/appointments.service';
+import { AppointmentsService, bookingStages } from '../src/modules/appointments/appointments.service';
 import { hashPassword } from '../src/modules/client-access/password';
 import { PrismaService } from '../src/modules/prisma/prisma.service';
 
@@ -265,5 +265,78 @@ integration('Sprint 4 staff and reception', () => {
     created.push(booked.body.id);
     expect(booked.body.status).toBe('CONFIRMED');
     expect(await db.appointmentStage.count({ where: { appointmentId: booked.body.id, status: 'CONFIRMED' } })).toBe(1);
+  });
+
+  it.each([
+    ['public', '2099-02-02'],
+    ['reception', '2099-02-03'],
+  ] as const)('keeps a 09:00 lamination booked through %s exclusive until 10:30', async (channel, date) => {
+    const admin = await login('ioana@admin.com');
+    const lamination = await db.service.findFirstOrThrow({ where: { category: 'BROWS', isSplit: true } });
+    const payload = (serviceId: string, time: string) => ({
+      specialistId: ioana.id, serviceId, slotUtcMs: Date.parse(`${date}T${time}:00+02:00`),
+      firstName: 'Test', lastName: 'Laminare', phone: '+40700000000', email: `${randomUUID()}@example.test`,
+    });
+    async function book(via: 'public' | 'reception', serviceId: string, time: string) {
+      const request = via === 'public' ? api().post('/api/bookings')
+        : admin.post('/api/staff/reception/appointments').set('Origin', origin);
+      const response = await request.send(payload(serviceId, time));
+      if (response.status === 201) created.push(response.body.id);
+      return response;
+    }
+
+    const first = await book(channel, lamination.id, '09:00');
+    expect(first.status).toBe(201);
+    const booking = await db.appointment.findUniqueOrThrow({ where: { id: first.body.id },
+      include: { stages: { orderBy: { stageOrder: 'asc' } } } });
+    const intervals = [
+      ['09:00', '09:15', true], ['09:15', '09:35', false], ['09:35', '09:50', true],
+      ['09:50', '10:15', false], ['10:15', '10:30', true],
+    ] as const;
+    const utcDate = (time: string) => new Date(`${date}T${time}:00+02:00`);
+    expect(booking.startTime).toEqual(utcDate('09:00'));
+    expect(booking.endTime).toEqual(utcDate('10:30'));
+    expect(booking.stages.map(({ startTime, endTime, isBusy }) => [startTime, endTime, isBusy]))
+      .toEqual(intervals.map(([start, end, busy]) => [utcDate(start), utcDate(end), busy]));
+    if (channel === 'public') expect(first.body.endsAtLocal.slice(11, 16)).toBe('10:30');
+
+    const query = { date, specialistId: ioana.id, serviceId: lamination.id };
+    const publicSlots = await api().get('/api/availability').query(query).expect(200);
+    const deskSlots = await admin.get('/api/staff/reception/slots').query(query).expect(200);
+    expect(publicSlots.body.slots[0]?.localIso.slice(11, 16)).toBe('10:30');
+    expect(deskSlots.body.slots[0]?.localIso.slice(11, 16)).toBe('10:30');
+
+    for (const time of ['09:15', '09:50']) {
+      expect((await book('public', lamination.id, time)).status).toBe(409);
+      expect((await book('reception', lamination.id, time)).status).toBe(409);
+    }
+    expect((await book('public', brows, '09:15')).status).toBe(201);
+    expect((await book('reception', brows, '09:50')).status).toBe(201);
+    expect((await book(channel, lamination.id, '10:30')).status).toBe(201);
+  });
+
+  it('keeps a Waitlist lamination exclusive while allowing its own priority claim', async () => {
+    const date = '2099-02-04';
+    const lamination = await db.service.findFirstOrThrow({ where: { category: 'BROWS', isSplit: true },
+      include: { stages: { orderBy: { stageOrder: 'asc' } } } });
+    const start = new Date(`${date}T09:00:00+02:00`);
+    const token = randomUUID();
+    const entry = await db.waitlistEntry.create({ data: {
+      specialistId: ioana.id, serviceId: lamination.id, desiredDate: date, status: 'NOTIFIED',
+      priorityToken: token, offeredStartAt: start, expiresAt: new Date(Date.now() + 30 * 60_000),
+      guestFirstName: 'Test', guestLastName: 'Waitlist', guestPhone: '+40700000000', guestEmail: `${randomUUID()}@example.test`,
+      offerStages: { create: bookingStages(start.getTime(), ioana.id, lamination.stages)
+        .filter(stage => stage.isBusy).map(({ startTime, endTime }) => ({ startTime, endTime })) },
+    } });
+    try {
+      const slots = await api().get('/api/availability')
+        .query({ date, specialistId: ioana.id, serviceId: lamination.id }).expect(200);
+      expect(slots.body.slots[0]?.localIso.slice(11, 16)).toBe('10:30');
+      const claim = await api().post('/api/waitlist/claim').send({ token }).expect(201);
+      created.push(claim.body.id);
+      expect(claim.body.endsAtLocal.slice(11, 16)).toBe('10:30');
+    } finally {
+      await db.waitlistEntry.delete({ where: { id: entry.id } });
+    }
   });
 });
