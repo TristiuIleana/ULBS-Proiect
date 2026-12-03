@@ -1,6 +1,6 @@
 # SUBMISSION · P01 · Tristiu
 
-- Live URL: <https://folding-desire-designed-modify.trycloudflare.com>
+- Live URL: <https://sims-talk-brunette-millennium.trycloudflare.com>
 - Repo: <https://github.com/TristiuIleana/ULBS-Proiect>
 - Conturi de test: 2 conturi de personal la `/staff/login`: `ioana@admin.com` / `ParolaIoana2026!` (Admin/Recepție) · `ana@admin.com` / `ParolaAna2026!` (Angajată Make-up), și 1 cont normal de client (pe pagina publică): `tristiu.ileana23@icloud.com` / `ileana32` (Clientă cu istoric de programări; clienta poate rezerva și fără cont).
 - Rulare locală: `docker compose up -d --build` (vezi [README.md §8](README.md#8-configurarea-locală-a-conturilor-de-personal) pentru migrare și seed).
@@ -25,7 +25,7 @@ Verificat la **3 decembrie 2026**.
 | Jurnal AI și contracte | OK | [AI_LOG.md](AI_LOG.md) conține 31 de sesiuni documentate. [CONTRACTS.md](docs/agents/CONTRACTS.md#c-001--server-container-interface) conține contractul aprobat C-001 pentru interfața Docker a Serverului. |
 | Temă luminoasă implicită | OK | [main.tsx](frontend/src/main.tsx#L83) citește alegerea din `localStorage` și o scrie la comutarea manuală. [navigation.spec.ts](frontend/test/navigation.spec.ts#L25) testează deschiderea cu preferința sistemului pe întunecat și persistența între file și după reîncărcare. |
 | Validare locală | OK | 99 de teste Jest și 30 de teste Playwright au trecut pe un stack Docker izolat. Suplimentarea suitei Jest este în commitul `86e1239`. `py -3 -X utf8 docs/agents/tools/ledger-lint.py` a trecut. Verificarea prin API a demonstrat ambele pauze de laminare, rezervarea intercalată, oferta în Mailpit și conversia la Recepție. |
-| URL public prin Cloudflare Tunnel | OK | [Aplicația publică](https://folding-desire-designed-modify.trycloudflare.com) a răspuns cu HTTP 200, iar `/api/services` a returnat catalogul. `docker compose up -d --build` pornește serviciul `tunnel` definit în [docker-compose.yml](docker-compose.yml#L80). Adresa Quick Tunnel este temporară. |
+| URL public prin Cloudflare Tunnel | OK | [Aplicația publică](https://sims-talk-brunette-millennium.trycloudflare.com) a răspuns cu HTTP 200, iar `/api/services` a returnat catalogul. `docker compose up -d --build` pornește serviciul `tunnel` definit în [docker-compose.yml](docker-compose.yml#L80). Adresa Quick Tunnel este temporară. |
 | Video demo | PARTIAL | Livrabilul include pașii de demonstrație de mai jos. Videoclipul nu este atașat. |
 
 ## Ce nu am terminat și de ce
