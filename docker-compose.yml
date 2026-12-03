@@ -44,7 +44,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: '"Beauty Studio" <no-reply@beautystudio.local>'
-      PUBLIC_WEB_ORIGIN: https://register-stalemate-compactly.ngrok-free.dev
+      PUBLIC_WEB_ORIGIN: https://folding-desire-designed-modify.trycloudflare.com
       BOOKING_CHANGE_NOTICE_HOURS: ${BOOKING_CHANGE_NOTICE_HOURS:-24}
       TZ: UTC
     ports:
@@ -76,6 +76,12 @@ services:
     volumes:
       - ./frontend:/app
       - /app/node_modules
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on: [frontend]
+    command: tunnel --no-autoupdate --url http://frontend:5173
 
 volumes:
   pgdata:

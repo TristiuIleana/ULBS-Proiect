@@ -1,6 +1,6 @@
 # SUBMISSION · P01 · Tristiu
 
-- Live URL: <http://localhost:17173> (rulare locală)
+- Live URL: <https://folding-desire-designed-modify.trycloudflare.com>
 - Repo: <https://github.com/TristiuIleana/ULBS-Proiect>
 - Conturi de test: `ioana@admin.com` (Admin/Recepție) · `ana@admin.com` (Angajată Make-up) — parolele configurate în `.env.staff` (vezi [README.md §8](README.md#8-configurarea-locală-a-conturilor-de-personal)). Clienta poate rezerva fără cont sau poate folosi un cont activat prin e-mail.
 - Rulare locală: `docker compose up -d --build` (vezi [README.md §8](README.md#8-configurarea-locală-a-conturilor-de-personal) pentru migrare și seed).
