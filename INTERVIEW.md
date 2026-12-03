@@ -1,6 +1,14 @@
 # INTERVIEW · P01 · Beauty Studio
 
+> **Data interviului inițial:** 8 noiembrie 2026 (Săptămâna 1 — Scoping Beauty Studio, Gura Râului, Sibiu)
+>
+> **Data clarificărilor și confirmării regulilor:** 18 noiembrie 2026 (Q-002–Q-004 consemnate și D-004 confirmată). Confirmările și completările pentru Q-002–Q-012 și D-004–D-019 sunt documentate până la 2 decembrie 2026.
+>
+> **Participanți:** Tristiu (dezvoltator) & reprezentant Beauty Studio (Make-up & Brow Styling)
+
 Sinteză a interviului de scoping și a clarificărilor ulterioare documentate în [README.md](README.md), [OPEN-QUESTIONS.md](docs/agents/OPEN-QUESTIONS.md) și [AI_LOG.md](AI_LOG.md).
+
+Tristiu a furnizat data interviului inițial. Istoricul Git înregistrează inițializarea repo-ului la 6 noiembrie 2026 (`30cd9c4`) și clarificările din 18 noiembrie (`ec1d233`). Registrul consemnează confirmarea Q-002 și Q-004 la 19 noiembrie și etapele ulterioare în [DECISIONS.md](docs/agents/DECISIONS.md) și [OPEN-QUESTIONS.md](docs/agents/OPEN-QUESTIONS.md).
 
 ## Salonul și echipa
 
