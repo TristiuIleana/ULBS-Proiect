@@ -2,7 +2,7 @@
 
 - Live URL: <https://folding-desire-designed-modify.trycloudflare.com>
 - Repo: <https://github.com/TristiuIleana/ULBS-Proiect>
-- Conturi de test: `ioana@admin.com` (Admin/Recepție) · `ana@admin.com` (Angajată Make-up) — parolele configurate în `.env.staff` (vezi [README.md §8](README.md#8-configurarea-locală-a-conturilor-de-personal)). Clienta poate rezerva fără cont sau poate folosi un cont activat prin e-mail.
+- Conturi de test: 2 conturi de personal la `/staff/login`: `ioana@admin.com` (Admin/Recepție) și `ana@admin.com` (Angajată Make-up). Parolele se configurează local în `.env.staff` ([README.md §8](README.md#8-configurarea-locală-a-conturilor-de-personal)). Pentru evaluare, există și un cont de clientă cu istoric de programări, accesibil de pe pagina publică. Datele de acces se comunică separat, printr-un canal privat. Clienta poate rezerva și fără cont.
 - Rulare locală: `docker compose up -d --build` (vezi [README.md §8](README.md#8-configurarea-locală-a-conturilor-de-personal) pentru migrare și seed).
 - Comanda de teste: `npm --prefix server test -- --runInBand` (Jest, `RUN_POSTGRES_TESTS=1` pentru integrare pe o bază izolată, migrată și populată cu `--catalog-only`) și `npm --prefix frontend run test:e2e` (Playwright). Pentru suita browser completă, folosește un stack izolat cu Mailpit, `PUBLIC_WEB_ORIGIN` și `BOOKING_E2E_ORIGIN` setate la adresa frontendului de test, `MAILPIT_API_URL`, `BOOKING_E2E_DATABASE_URL`, `BOOKING_E2E_POSTGRES_CONTAINER` și parolele de seed ale conturilor de test.
 - Client real: Beauty Studio — Make-up & Brow Styling, Gura Râului, Sibiu ([INTERVIEW.md](INTERVIEW.md)).
@@ -24,7 +24,7 @@ Verificat la **3 decembrie 2026**.
 | Interviu și decizii | OK | [INTERVIEW.md](INTERVIEW.md) sintetizează răspunsurile confirmate. [DECISIONS.md](docs/agents/DECISIONS.md) indexează 14 decizii aprobate, inclusiv D-014 și D-015 în fișierele tematice. |
 | Jurnal AI și contracte | OK | [AI_LOG.md](AI_LOG.md) conține 31 de sesiuni documentate. [CONTRACTS.md](docs/agents/CONTRACTS.md#c-001--server-container-interface) conține contractul aprobat C-001 pentru interfața Docker a Serverului. |
 | Temă luminoasă implicită | OK | [main.tsx](frontend/src/main.tsx#L83) citește alegerea din `localStorage` și o scrie la comutarea manuală. [navigation.spec.ts](frontend/test/navigation.spec.ts#L25) testează deschiderea cu preferința sistemului pe întunecat și persistența între file și după reîncărcare. |
-| Validare locală | OK | 96 de teste Jest și 30 de teste Playwright au trecut pe un stack Docker izolat. `py -3 -X utf8 docs/agents/tools/ledger-lint.py` a trecut. Verificarea prin API a demonstrat ambele pauze de laminare, rezervarea intercalată, oferta în Mailpit și conversia la Recepție. |
+| Validare locală | OK | 99 de teste Jest și 30 de teste Playwright au trecut pe un stack Docker izolat. Suplimentarea suitei Jest este în commitul `86e1239`. `py -3 -X utf8 docs/agents/tools/ledger-lint.py` a trecut. Verificarea prin API a demonstrat ambele pauze de laminare, rezervarea intercalată, oferta în Mailpit și conversia la Recepție. |
 | URL public prin Cloudflare Tunnel | OK | [Aplicația publică](https://folding-desire-designed-modify.trycloudflare.com) a răspuns cu HTTP 200, iar `/api/services` a returnat catalogul. `docker compose up -d --build` pornește serviciul `tunnel` definit în [docker-compose.yml](docker-compose.yml#L80). Adresa Quick Tunnel este temporară. |
 | Video demo | PARTIAL | Livrabilul include pașii de demonstrație de mai jos. Videoclipul nu este atașat. |
 
