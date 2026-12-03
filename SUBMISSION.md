@@ -2,7 +2,7 @@
 
 - Live URL: <https://folding-desire-designed-modify.trycloudflare.com>
 - Repo: <https://github.com/TristiuIleana/ULBS-Proiect>
-- Conturi de test: 2 conturi de personal la `/staff/login`: `ioana@admin.com` (Admin/Recepție) și `ana@admin.com` (Angajată Make-up). Parolele se configurează local în `.env.staff` ([README.md §8](README.md#8-configurarea-locală-a-conturilor-de-personal)). Pentru evaluare, există și un cont de clientă cu istoric de programări, accesibil de pe pagina publică. Datele de acces se comunică separat, printr-un canal privat. Clienta poate rezerva și fără cont.
+- Conturi de test: 2 conturi de personal la `/staff/login`: `ioana@admin.com` / `ParolaIoana2026!` (Admin/Recepție) · `ana@admin.com` / `ParolaAna2026!` (Angajată Make-up), și 1 cont normal de client (pe pagina publică): `tristiu.ileana23@icloud.com` / `ileana32` (Clientă cu istoric de programări; clienta poate rezerva și fără cont).
 - Rulare locală: `docker compose up -d --build` (vezi [README.md §8](README.md#8-configurarea-locală-a-conturilor-de-personal) pentru migrare și seed).
 - Comanda de teste: `npm --prefix server test -- --runInBand` (Jest, `RUN_POSTGRES_TESTS=1` pentru integrare pe o bază izolată, migrată și populată cu `--catalog-only`) și `npm --prefix frontend run test:e2e` (Playwright). Pentru suita browser completă, folosește un stack izolat cu Mailpit, `PUBLIC_WEB_ORIGIN` și `BOOKING_E2E_ORIGIN` setate la adresa frontendului de test, `MAILPIT_API_URL`, `BOOKING_E2E_DATABASE_URL`, `BOOKING_E2E_POSTGRES_CONTAINER` și parolele de seed ale conturilor de test.
 - Client real: Beauty Studio — Make-up & Brow Styling, Gura Râului, Sibiu ([INTERVIEW.md](INTERVIEW.md)).
